@@ -5,19 +5,20 @@ import {
   Device,
   Sensor,
   SensorIdentifier,
-} from '@overtheairbrew/plugins';
-import { ILocalDeviceConfig } from './interfaces';
+} from '@overtheairbrew/sdk';
+import { LocalDeviceConfig } from './interfaces.js';
+import z from 'zod';
+
+const LocalDeviceConfigSchema = z.object({}).strict();
 
 @Injectable()
-export class LocalDevice extends Device<ILocalDeviceConfig> {
+export class LocalDevice extends Device<LocalDeviceConfig> {
   constructor(
     @Inject(ActorIdentifier) public actors: Actor<any, any>[],
     @Inject(SensorIdentifier) public sensors: Sensor<any, any>[],
   ) {
-    super();
-  }
-
-  async validateConfiguration(config: ILocalDeviceConfig) {
-    return Object.keys(config).length === 0;
+    super({
+      schema: LocalDeviceConfigSchema,
+    });
   }
 }

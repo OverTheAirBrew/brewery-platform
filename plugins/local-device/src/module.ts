@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ActorIdentifier, SensorIdentifier } from '@overtheairbrew/plugins';
-import { LocalDeviceDummyActor } from './actors/dummy';
-import { LocalDevice } from './device';
-import { LocalDeviceDummySensor } from './sensors/dummy';
+import { ActorIdentifier, SensorIdentifier } from '@overtheairbrew/sdk';
+import { LocalDeviceDummyActor } from './actor.js';
+import { LocalDevice } from './device.js';
+import { LocalDeviceDummySensor } from './sensor.js';
 
 const Actors = [LocalDeviceDummyActor];
 const Sensors = [LocalDeviceDummySensor];
@@ -13,12 +13,12 @@ const Sensors = [LocalDeviceDummySensor];
     ...Sensors,
     {
       provide: ActorIdentifier,
-      useFactory: (...actors) => actors,
+      useFactory: (...actors: LocalDeviceDummyActor[]) => actors,
       inject: Actors,
     },
     {
       provide: SensorIdentifier,
-      useFactory: (...sensors) => sensors,
+      useFactory: (...sensors: LocalDeviceDummySensor[]) => sensors,
       inject: Sensors,
     },
     LocalDevice,

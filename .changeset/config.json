@@ -5,5 +5,15 @@
   "access": "restricted",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": []
+  "ignore": [
+    "@overtheairbrew/models",
+    "@overtheairbrew/tsconfig",
+    "@overtheairbrew/mqtt",
+    "@overtheairbrew/socket-events"
+  ],
+  "fixed": [],
+  "privatePackages": {
+    "tag": true,
+    "version": true
+  }
 }

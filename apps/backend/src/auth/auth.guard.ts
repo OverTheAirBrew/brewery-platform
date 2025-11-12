@@ -1,22 +1,25 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
-import { ApiKeyService } from '../services/api-key.service';
 import { ALLOW_API_KEY } from './api-key.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { ApiKeysService } from '../api/api-keys/api-keys.service';
+import { ADMIN_ONLY_KEY } from './admin.decorator';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
-    private readonly jwtService: JwtService,
-    private readonly reflector: Reflector,
-    private apiKeyService: ApiKeyService,
+    @Inject(JwtService) private readonly jwtService: JwtService,
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(ApiKeysService) private apiKeysService: ApiKeysService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -37,7 +40,7 @@ export class AuthGuard implements CanActivate {
     if (useApiKey) {
       const apiKey = this.extractApiKeyFromHeaderOrQuery(request);
       if (apiKey) {
-        const apiKeyValid = await this.apiKeyService.validateApiKey(apiKey);
+        const apiKeyValid = await this.apiKeysService.validateApiKey(apiKey);
         if (apiKeyValid) return true;
       }
 
@@ -48,9 +51,21 @@ export class AuthGuard implements CanActivate {
     if (!token) throw new UnauthorizedException();
 
     try {
-      const payload = await this.jwtService.verifyAsync(token!);
+      const payload = await this.jwtService.verifyAsync(token);
       request['user'] = payload;
+
+      const adminOnly = this.reflector.getAllAndOverride<boolean>(
+        ADMIN_ONLY_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+
+      if (adminOnly && payload.role !== 'admin') {
+        throw new ForbiddenException('Administrator access is required');
+      }
     } catch (err) {
+      if (err instanceof ForbiddenException) {
+        throw err;
+      }
       console.log(err);
       throw new UnauthorizedException();
     }

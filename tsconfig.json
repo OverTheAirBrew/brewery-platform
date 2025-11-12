@@ -1,6 +1,6 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    "baseUrl": ".",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "incremental": true,
@@ -10,13 +10,7 @@
     "strictBindCallApply": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
-    "paths": {
-      "@overtheairbrew/backend/*": [
-        "./apps/backend/src/*"
-      ],
-      "@overtheairbrew/*": [
-        "./packages/*"
-      ]
-    }
+    "strict": true,
+    "target": "ES2023"
   }
 }

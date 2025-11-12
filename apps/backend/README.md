@@ -45,6 +45,35 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Plugin marketplace policy
+
+Official plugin defaults are always accepted:
+
+- npm scope: `@overtheairbrew`
+- npm keyword: `brewery-platform-plugin`
+
+Additional scopes and keywords can be supplied as comma-separated values:
+
+```env
+PLUGIN_PACKAGE_SCOPES=@acme,@another-company
+PLUGIN_PACKAGE_KEYWORD=company-brewery-plugin
+```
+
+Configured values extend rather than replace the official defaults. When
+`PLUGIN_PACKAGE_ALLOWLIST` is configured, third-party packages must be listed
+exactly; official `@overtheairbrew` packages remain permitted.
+
+## Local development plugins
+
+The backend can auto-load local SDK plugin packages only during development.
+
+```env
+DEV_PLUGIN_PACKAGES=@overtheairbrew/ftss-device-plugin,@overtheairbrew/local-device-plugin,@overtheairbrew/fermentation-pid-plugin
+```
+
+`DEV_PLUGIN_PACKAGES` is ignored when `NODE_ENV=production`, which keeps local
+development plugins out of production build artifacts and runtime imports.
+
 ## Test
 
 ```bash

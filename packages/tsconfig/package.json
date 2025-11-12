@@ -2,9 +2,28 @@
   "name": "@overtheairbrew/tsconfig",
   "version": "1.1.0",
   "private": true,
+  "type": "module",
+  "exports": {
+    "./base.json": "./base.json",
+    "./library.json": "./library.json",
+    "./nestjs.json": "./nestjs.json",
+    "./nextjs.json": "./nextjs.json",
+    "./react-library.json": "./react-library.json",
+    "./tsdown": {
+      "types": "./tsdown.d.mts",
+      "import": "./tsdown.mjs"
+    }
+  },
   "files": [
     "base.json",
+    "library.json",
+    "nestjs.json",
     "nextjs.json",
-    "react-library.json"
-  ]
+    "react-library.json",
+    "tsdown.mjs",
+    "tsdown.d.mts"
+  ],
+  "peerDependencies": {
+    "tsdown": "^0.22.1"
+  }
 }

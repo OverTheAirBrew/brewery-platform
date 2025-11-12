@@ -1,11 +1,9 @@
 {
-  "extends": "@overtheairbrew/tsconfig/base.json",
+  "extends": "@overtheairbrew/tsconfig/library.json",
   "compilerOptions": {
-    "outDir": "./dist",
-    "declaration": true,
-    "emitDeclarationOnly": true,
-    "preserveSymlinks": true,
-    "noEmit": false,
+    "rootDir": "./src",
+    "outDir": "./dist"
   },
+  "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

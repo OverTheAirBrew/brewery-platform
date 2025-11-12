@@ -1,1 +1,1 @@
-export interface ILocalDeviceConfig {}
+export interface LocalDeviceConfig {}

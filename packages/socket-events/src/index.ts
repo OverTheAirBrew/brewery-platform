@@ -1,1 +1,1 @@
-export * from './display-updates';
+export * from './display-updates/index.js';
