@@ -15,6 +15,12 @@
       "persistent": true
     },
     "lint": {},
+    "lint:fix": {
+      "cache": false
+    },
+    "typecheck": {
+      "cache": false
+    },
     "test:unit": {
       "cache": false
     },

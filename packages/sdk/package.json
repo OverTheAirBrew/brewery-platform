@@ -18,7 +18,8 @@
   "scripts": {
     "prebuild": "rimraf dist",
     "build": "tsdown",
-    "lint": "tsc --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:unit": "vitest run",
     "start:dev": "tsdown --watch"
   },

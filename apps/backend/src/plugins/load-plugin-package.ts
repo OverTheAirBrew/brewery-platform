@@ -8,10 +8,6 @@ type PackageJson = {
   module?: string;
 };
 
-const nativeImport = new Function('specifier', 'return import(specifier)') as (
-  specifier: string,
-) => Promise<Record<string, unknown>>;
-
 export async function loadPluginPackage(
   packageName: string,
   installationDirectory = process.cwd(),
@@ -41,7 +37,8 @@ export async function loadPluginPackage(
     throw new Error(`Package ${packageName} does not expose an ESM entrypoint`);
   }
 
-  return nativeImport(
-    pathToFileURL(join(dirname(packageJsonPath), importEntry)).href,
-  );
+  const specifier = pathToFileURL(
+    join(dirname(packageJsonPath), importEntry),
+  ).href;
+  return import(specifier);
 }

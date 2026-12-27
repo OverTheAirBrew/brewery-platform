@@ -15,7 +15,9 @@
     "start:dev": "MIGRATE=true nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"{src,test}/**/*.ts\" --fix",
+    "lint": "eslint \"{src,test}/**/*.ts\"",
+    "lint:fix": "eslint \"{src,test}/**/*.ts\" --fix",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --project unit --project e2e",
     "test:unit": "vitest --project unit --coverage",
     "test:e2e": "vitest --project e2e --coverage"

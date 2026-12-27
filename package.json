@@ -11,6 +11,8 @@
     "test:e2e:cov": "turbo test:e2e:cov",
     "test:all": "turbo test && turbo test:e2e",
     "lint": "turbo lint",
+    "lint:fix": "turbo lint:fix",
+    "typecheck": "turbo typecheck",
     "release": "turbo build && changeset publish",
     "version": "changeset version && pnpm install --lockfile-only",
     "dev": "turbo start:dev",

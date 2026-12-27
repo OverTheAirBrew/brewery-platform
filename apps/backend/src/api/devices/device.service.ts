@@ -45,8 +45,8 @@ export class DeviceService {
 
     const transaction = await this.deviceRepository.sequelize?.transaction();
 
-    let device: Device | null = null;
-    let code: SingleUseCodes | null = null;
+    let device: Device;
+    let code: SingleUseCodes | undefined;
 
     try {
       device = await this.deviceRepository.create(
@@ -93,7 +93,7 @@ export class DeviceService {
     const transaction =
       await this.singleUseCodesRepository.sequelize?.transaction();
 
-    let code: SingleUseCodes | null = null;
+    let code: SingleUseCodes;
 
     try {
       await this.singleUseCodesRepository.destroy({
@@ -150,12 +150,9 @@ export class DeviceService {
       singleUseCode.device.type,
     );
 
-    const config = this.configService.get<ConfigType>('CONFIG');
-    const { hostname, port, protocol } = new URL(config?.mqtt.MQTT_URL!);
-
-    let mqttPassword: string | undefined = undefined;
-
-    mqttPassword = this.generatePassword();
+    const config = this.configService.getOrThrow<ConfigType>('CONFIG');
+    const { hostname, port, protocol } = new URL(config.mqtt.MQTT_URL);
+    const mqttPassword = this.generatePassword();
 
     const { publishTopics, subscribeTopics } = (
       deviceType as MqttDevice<any>

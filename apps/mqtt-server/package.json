@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "start:dev": "ts-node src/main.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit"
   },
   "keywords": [],
   "author": "",

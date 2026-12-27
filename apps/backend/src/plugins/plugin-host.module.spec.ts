@@ -35,9 +35,9 @@ describe('PluginHostModule', () => {
       .useValue({ sendMessage: () => undefined })
       .compile();
 
-    const registrations = module.get(HOST_PLUGIN_REGISTRATIONS.devices) as {
-      id: string;
-    }[];
+    const registrations = module.get<{ id: string }[]>(
+      HOST_PLUGIN_REGISTRATIONS.devices,
+    );
 
     expect(registrations).toHaveLength(1);
     expect(registrations[0].id).toBe('FtssDevice');

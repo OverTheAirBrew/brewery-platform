@@ -97,13 +97,13 @@ describe('ActorsService', () => {
         id: 'device-42',
         type: 'TestDeviceType',
         config: {},
-      } as any);
+      });
 
       void mockDeviceTypesService.getByNameRaw.mockResolvedValue({
         actors: [],
         validateActorCount,
         connectionType: CommunicationType.MQTT,
-      } as any);
+      });
 
       void mockActorSensorTypesService.getRawActorType.mockResolvedValue({
         name: 'Actor',
@@ -113,7 +113,7 @@ describe('ActorsService', () => {
           publishTopics: ['ftss/device-42/sensor/sensor-5/reading'],
           subscribeTopics: [],
         }),
-      } as unknown as MqttActor<any, any>);
+      });
 
       void mockActorRepository.create.mockResolvedValue({
         id: 'actor-5',

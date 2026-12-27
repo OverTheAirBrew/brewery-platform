@@ -24,7 +24,8 @@
   "scripts": {
     "prebuild": "rimraf dist",
     "build": "tsdown",
-    "lint": "tsc --noEmit"
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
     "@nestjs/common": "^11.1.24",
