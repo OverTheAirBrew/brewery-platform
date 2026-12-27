@@ -16,12 +16,13 @@ brewery-platform/
 ├── packages/               # Shared libraries used across apps
 │   ├── models/             # Shared data models & types
 │   ├── mqtt/               # MQTT utilities & helpers
-│   ├── plugins/            # Plugin system & framework
+│   ├── sdk/                # Public plugin SDK and host contracts
 │   ├── socket-events/      # WebSocket event definitions
 │   └── tsconfig/           # Shared TypeScript configurations
 ├── plugins/                # Custom plugin implementations
-│   └── local-device/       # Device plugin for local hardware
-├── archive/                # Legacy packages (not actively maintained)
+│   ├── ftss-device/        # FTSS MQTT device plugin
+│   ├── local-device/       # Local device plugin
+│   └── fermentation-pid/   # Fermentation PID logic plugin
 └── brewery-platform-api-requests/  # API request examples & collection
 ```
 
@@ -29,9 +30,9 @@ brewery-platform/
 
 ### Core Technologies
 - **Runtime**: Node.js >=24
-- **Package Manager**: pnpm >=11 (workspace-based)
+- **Package Manager**: pnpm 12 (workspace-based)
 - **Build Tool**: Turborepo (monorepo orchestration)
-- **Language**: TypeScript >=6.0
+- **Language**: TypeScript 6.0.3
 
 ### Backend Stack (apps/backend)
 - **Framework**: NestJS 11
@@ -40,7 +41,7 @@ brewery-platform/
 - **Message Queue**: BullMQ with Redis
 - **Database**: 
   - MySQL 9.7 (production/primary)
-  - SQLite (testing)
+  - MySQL/Testcontainers (E2E testing)
 - **ORM**: Sequelize with TypeScript decorators
 - **Authentication**: JWT (jsonwebtoken)
 - **Logging**: Pino with pretty-printing
@@ -72,7 +73,7 @@ brewery-platform/
 node --version  # Should be >=24.x
 
 # Ensure pnpm is installed
-pnpm --version  # Should be >=11.0
+pnpm --version  # This workspace pins pnpm 12.31.0
 ```
 
 ### Installation
@@ -110,10 +111,12 @@ pnpm run prune            # Optimize workspace dependencies
 pnpm run test             # Run all unit & e2e tests
 pnpm run test:unit        # Only unit tests
 pnpm run test:e2e         # Only e2e tests with coverage
-pnpm run test:all         # All tests with full coverage
+pnpm run test:all          # Runs unit and e2e separately
 
 # Code Quality
 pnpm run lint             # Run ESLint on all packages
+pnpm run lint:fix         # Apply lint fixes
+pnpm run typecheck        # Run workspace TypeScript checks
 
 # Release
 pnpm run release          # Build and publish via Changesets
@@ -139,7 +142,9 @@ pnpm run test:unit        # Unit tests with coverage
 pnpm run test:e2e         # E2E tests with coverage
 
 # Code Quality
-pnpm run lint             # Fix linting issues
+pnpm run lint             # Check linting issues
+pnpm run lint:fix         # Apply lint fixes
+pnpm run typecheck        # Check backend types
 pnpm run format           # Format code with Prettier
 ```
 
@@ -180,7 +185,15 @@ docker-compose up -d
 ### @overtheairbrew/sdk
 - **Purpose**: Public plugin framework, host contracts, and capability types
 - **Used by**: Backend and publishable plugin packages
-- **Key Features**: Versioned manifests, stable contribution IDs, host adapters
+- **Key Features**: Versioned manifests, class-name contribution IDs, Zod configuration schemas, host adapters
+
+Plugin manifests:
+- Use `definePlugin(...)`
+- Export one default manifest
+- List provider classes directly under `devices`, `sensors`, `actors`, or `logics`
+- Do not add explicit contribution ID objects
+- Use `.strict()` for Zod object schemas
+- Declare `@nestjs/common`, `@nestjs/microservices` when used, `@overtheairbrew/sdk`, and `zod` as peer dependencies
 
 ### @overtheairbrew/socket-events
 - **Purpose**: Type-safe WebSocket event definitions
@@ -199,7 +212,7 @@ docker-compose up -d
 ## 🔧 Build & Task Configuration
 
 ### Turborepo Setup
-Configuration: [turbo.json](/turbo.json)
+Configuration: `turbo.json`
 
 **Task Dependencies**:
 - `build` task depends on `^build` (dependencies first)
@@ -217,7 +230,11 @@ turbo run build --dry-run   # See execution plan
 ## 📝 Coding Conventions
 
 ### TypeScript
-- Use strict mode (enabled in tsconfig)
+- Use strict mode from `packages/tsconfig/base.json`
+- Library/plugin configs extend `packages/tsconfig/library.json`
+- Nest apps extend `packages/tsconfig/nestjs.json`
+- Set `rootDir: ./src` for packages and plugins
+- Set `rootDir: .` for applications
 - Use workspace aliases (e.g., `@overtheairbrew/models`)
 - Follow NestJS module/controller/service patterns in backend
 
@@ -242,18 +259,37 @@ src/
 - Services: `*.service.ts`
 - Modules: `*.module.ts`
 - DTOs: Use `*.dto.ts` suffix
-- Tests: `*.spec.ts` for unit, `.e2e.ts` for integration
+- Tests: `*.spec.ts` for unit, `*.e2e-spec.ts` for integration
 
 ### Validation & DTOs
 - Use Zod schemas for validation
 - Create DTOs from Zod schemas using `nestjs-zod`
+- Plugin configuration should use Zod schemas, not the legacy Form builder
+- Use strict Zod objects for object-shaped configuration
 - Leverage Swagger decorators for API documentation
+
+### Plugin Development
+- Create publishable plugins under `plugins/<name>/`
+- Export a single default SDK manifest
+- Provider class names are stable contribution IDs
+- Do not add explicit contribution ID fields
+- Keep plugin runtime code independent of backend source imports
+- Use `PluginMqttPublisherToken` and `PluginTelemetryPublisherToken` for host adapters
+- Run plugin builds independently with `pnpm --filter <package-name> build`
+
+### Dependency and Lint Conventions
+- Runtime dependencies belong in `dependencies`
+- Frameworks, SDKs, Zod, and interchangeable peer packages belong in `peerDependencies`
+- Build/test-only packages belong in `devDependencies`
+- `pnpm run lint` must be read-only
+- Use `pnpm run lint:fix` for local formatting/fixing
+- Run `pnpm run typecheck` for workspace TypeScript validation
 
 ## 🧪 Testing
 
 ### Test Organization
 - **Unit Tests**: `src/**/*.spec.ts`
-- **E2E Tests**: `test/**/*.e2e.ts`
+- **E2E Tests**: `test/**/*.e2e-spec.ts`
 - **Coverage Reports**: `coverage/` directory
 
 ### Running Tests
@@ -295,7 +331,11 @@ pnpm run test:e2e          # E2E only
    This:
    - Updates all version numbers
    - Updates CHANGELOGs
-   - Publishes packages
+   - Publishes public npm packages
+
+Private packages remain in the workspace and may be versioned/tagged according to
+`.changeset/config.json`. The `@overtheairbrew/models` and
+`@overtheairbrew/tsconfig` packages are ignored in Changesets.
 
 ## 📚 Key Files Reference
 
@@ -358,6 +398,8 @@ nvm use
 
 **Type errors after package changes**
 ```bash
+# Run workspace typechecking
+pnpm run typecheck
 # Rebuild with fresh cache
 pnpm run build --force
 ```
@@ -373,7 +415,7 @@ pnpm run build --force
 
 ---
 
-**Last Updated**: 2026-11-23
+**Last Updated**: 2026-12-27
 **Maintained by**: Over the Air Brew Team
 
 For questions or updates to this guide, please contact the team or file an issue.
