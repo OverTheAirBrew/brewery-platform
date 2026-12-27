@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { vi } from 'vitest';
 import { Mocked, TestBed } from '@suites/unit';
 import { Device } from '../../data/entities/device.entity';
+import { SingleUseCodesRepository } from '../../data/repositories/single-use-codes.repository';
 import { MqttService } from '../../mqtt-client/mqtt-client.service';
 import { REPOSITORIES } from '../../data/data.abstractions';
 import { DeviceTypesService } from '../device-types/device-types.service';
@@ -19,6 +20,7 @@ describe('DeviceService', () => {
   let mockDeviceRepository: Mocked<typeof Device>;
   let mockMqttService: Mocked<MqttService>;
   let mockDeviceTypeService: Mocked<DeviceTypesService>;
+  let mockSingleUseCodesRepository: Mocked<typeof SingleUseCodesRepository>;
 
   beforeEach(async () => {
     const { unit, unitRef } = await TestBed.solitary(DeviceService).compile();
@@ -30,6 +32,9 @@ describe('DeviceService', () => {
     );
     mockMqttService = unitRef.get<MqttService>(MqttService);
     mockDeviceTypeService = unitRef.get<DeviceTypesService>(DeviceTypesService);
+    mockSingleUseCodesRepository = unitRef.get<typeof SingleUseCodesRepository>(
+      REPOSITORIES.SingleUseCodesRepository,
+    );
   });
 
   afterEach(() => {
@@ -43,30 +48,33 @@ describe('DeviceService', () => {
         new TestingDevice(),
       );
 
-      const { id, password } = await deviceService.createDevice({
+      const { id, code } = await deviceService.createDevice({
         name: 'device1',
         type: 'TestingDevice',
         config: {},
       });
 
       expect(id).toBe(1);
-      expect(password).toBeUndefined();
+      expect(code).toBeUndefined();
     });
 
-    it('should create a password when the device type requires MQTT credentials', async () => {
+    it('should create a code when the device type requires MQTT credentials', async () => {
       void mockDeviceRepository.create.mockResolvedValue({ id: 1 } as any);
       void mockDeviceTypeService.getByNameRaw.mockResolvedValue(
         new MqttTestingDevice(),
       );
+      void mockSingleUseCodesRepository.create.mockResolvedValue({
+        code: '1234',
+      } as any);
 
-      const { id, password } = await deviceService.createDevice({
+      const { id, code } = await deviceService.createDevice({
         name: 'device1',
         type: 'MqttTestingDevice',
         config: {},
       });
 
       expect(id).toBe(1);
-      expect(password).toBeDefined();
+      expect(code).toBeDefined();
     });
   });
 
