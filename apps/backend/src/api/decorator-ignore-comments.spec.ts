@@ -43,7 +43,15 @@ describe('API decorator ignore comments', () => {
           continue;
         }
 
-        const stopLine = lines[index + 1]?.trim();
+        let declarationEnd = index;
+        while (
+          declarationEnd < lines.length &&
+          !lines[declarationEnd].trim().endsWith('{')
+        ) {
+          declarationEnd++;
+        }
+
+        const stopLine = lines[declarationEnd + 1]?.trim();
         if (stopLine !== '/* istanbul ignore stop */') {
           violations.push(
             `${relativePath}:${index + 1} missing ignore stop immediately after decorated class declaration`,
