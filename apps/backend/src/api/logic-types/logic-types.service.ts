@@ -36,7 +36,46 @@ export class LogicTypesService {
   }
 
   private async mapDeviceType(id: string, logic: Logic<any>) {
-    const properties = await logic.getConfigOptions(undefined);
+    const configuration = await logic.getConfigOptions(undefined);
+    const properties = Object.entries(
+      configuration.properties as Record<
+        string,
+        {
+          type?: string;
+          title?: string;
+          enum?: string[];
+          default?: unknown;
+        }
+      >,
+    ).map(([name, property]) => {
+      if (property.enum) {
+        return {
+          name,
+          type: 'select-box' as const,
+          values: property.enum,
+          defaultValue:
+            typeof property.default === 'string'
+              ? property.default
+              : (property.enum[0] ?? ''),
+          required: configuration.required.includes(name),
+        };
+      }
+      if (property.type === 'number') {
+        return {
+          name,
+          type: 'number' as const,
+          required: configuration.required.includes(name),
+          defaultValue:
+            typeof property.default === 'number' ? property.default : 0,
+        };
+      }
+      return {
+        name,
+        type: 'string' as const,
+        required: configuration.required.includes(name),
+        placeholder: '',
+      };
+    });
 
     return LogicTypesSchema.parse({
       name: id,

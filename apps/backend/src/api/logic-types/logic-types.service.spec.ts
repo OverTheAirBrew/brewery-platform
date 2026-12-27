@@ -12,18 +12,22 @@ describe('LogicTypesService', () => {
   beforeEach(async () => {
     mockLogicA = {
       name: 'LegacyLogicA',
-      getConfigOptions: vi.fn().mockResolvedValue([
-        {
-          name: 'target',
-          type: 'number',
-          required: true,
-          defaultValue: 20,
+      getConfigOptions: vi.fn().mockResolvedValue({
+        properties: {
+          target: {
+            type: 'number',
+            default: 20,
+          },
         },
-      ]),
+        required: ['target'],
+      }),
     };
     mockLogicB = {
       name: 'LegacyLogicB',
-      getConfigOptions: vi.fn().mockResolvedValue([]),
+      getConfigOptions: vi.fn().mockResolvedValue({
+        properties: {},
+        required: [],
+      }),
     } as any;
 
     const { unit } = await TestBed.solitary(LogicTypesService)

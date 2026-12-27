@@ -21,59 +21,75 @@ describe('DevicesController (e2e)', () => {
   });
 
   it('/devices/:id/sensor-types (GET)', async () => {
-    const deviceId = await createTestDeviceEntity();
+    await createTestDeviceEntity();
 
     const response = await request(app.getHttpServer()).get(
-      `/devices/${deviceId}/sensor-types`,
+      '/devices/sensor-types',
     );
 
     expect(response.status).toBe(200);
 
-    expect(response.body).toEqual([
-      {
-        if: {
-          properties: {
-            type: {
-              const: 'LocalDeviceDummySensor',
-            },
-          },
-        },
-        then: {
-          properties: {
-            values: {
-              title: 'values',
-              type: 'string',
-            },
-          },
-          required: ['values'],
+    expect(response.body).toMatchObject({
+      title: 'Create new sensor',
+      properties: {
+        type: {
+          enum: ['LocalDeviceDummySensor'],
         },
       },
-    ]);
+      anyOf: [
+        {
+          if: {
+            properties: {
+              type: {
+                const: 'LocalDeviceDummySensor',
+              },
+            },
+          },
+          then: {
+            properties: {
+              values: {
+                type: 'string',
+                minLength: 1,
+              },
+            },
+            required: ['values'],
+          },
+        },
+      ],
+    });
   });
 
   it('/devices/:id/actor-types (GET)', async () => {
-    const deviceId = await createTestDeviceEntity();
+    await createTestDeviceEntity();
 
     const response = await request(app.getHttpServer()).get(
-      `/devices/${deviceId}/actor-types`,
+      '/devices/actor-types',
     );
 
     expect(response.status).toBe(200);
 
-    expect(response.body).toEqual([
-      {
-        if: {
-          properties: {
-            type: {
-              const: 'LocalDeviceDummyActor',
-            },
-          },
-        },
-        then: {
-          properties: {},
-          required: [],
+    expect(response.body).toMatchObject({
+      title: 'Create new actor',
+      properties: {
+        type: {
+          enum: ['LocalDeviceDummyActor'],
         },
       },
-    ]);
+      anyOf: [
+        {
+          if: {
+            properties: {
+              type: {
+                const: 'LocalDeviceDummyActor',
+              },
+            },
+          },
+          then: {
+            properties: {},
+            required: [],
+          },
+        },
+      ],
+    });
   });
 });

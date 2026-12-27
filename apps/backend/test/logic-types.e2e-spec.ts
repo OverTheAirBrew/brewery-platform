@@ -11,7 +11,11 @@ describe('Logic Types E2E Tests', () => {
     expect(response.body).toMatchObject([
       {
         name: 'FermentationPid',
-        properties: [],
+        properties: expect.arrayContaining([
+          expect.objectContaining({ name: 'kp', type: 'number' }),
+          expect.objectContaining({ name: 'ki', type: 'number' }),
+          expect.objectContaining({ name: 'kd', type: 'number' }),
+        ]),
       },
     ]);
   });

@@ -8,22 +8,29 @@ describe('DeviceTypesController (e2e)', () => {
 
     expect(response.status).toBe(200);
 
-    expect(response.body).toMatchObject([
-      {
-        name: 'FtssDevice',
-        properties: [
-          {
-            name: 'deviceId',
-            placeholder: '',
-            required: true,
-            type: 'string',
+    expect(response.body).toMatchObject({
+      title: 'Device Configuration',
+      properties: {
+        type: {
+          enum: expect.arrayContaining(['FtssDevice', 'LocalDevice']),
+        },
+      },
+      anyOf: expect.arrayContaining([
+        expect.objectContaining({
+          if: {
+            properties: {
+              type: { const: 'FtssDevice' },
+            },
           },
-        ],
-      },
-      {
-        name: 'LocalDevice',
-        properties: [],
-      },
-    ]);
+        }),
+        expect.objectContaining({
+          if: {
+            properties: {
+              type: { const: 'LocalDevice' },
+            },
+          },
+        }),
+      ]),
+    });
   });
 });

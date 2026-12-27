@@ -12,10 +12,12 @@ const TemperatureReadingEnvelopeSchema = z
     payload: z
       .object({
         value: z.number(),
+        device_id: z.string().optional(),
+        sensor_id: z.string().optional(),
       })
-      .strict(),
+      .passthrough(),
   })
-  .strict();
+  .passthrough();
 
 type TemperatureReadingEnvelope = z.infer<
   typeof TemperatureReadingEnvelopeSchema

@@ -1,120 +1,74 @@
-// import fs from 'node:fs';
-// import path from 'node:path';
-// import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
 
-import { describe, it } from 'vitest';
+function getTsFiles(dir: string): string[] {
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  const files: string[] = [];
 
-// function getTsFiles(dir: string): string[] {
-//   const entries = fs.readdirSync(dir, { withFileTypes: true });
-//   const files: string[] = [];
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
 
-//   for (const entry of entries) {
-//     const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...getTsFiles(fullPath));
+    } else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.spec.ts')) {
+      files.push(fullPath);
+    }
+  }
 
-//     if (entry.isDirectory()) {
-//       files.push(...getTsFiles(fullPath));
-//       continue;
-//     }
+  return files;
+}
 
-//     if (!entry.name.endsWith('.ts')) {
-//       continue;
-//     }
+describe('API decorator ignore comments', () => {
+  it('places Istanbul ignore blocks around decorated exported classes', () => {
+    const apiRoot = path.join(process.cwd(), 'src', 'api');
+    const violations: string[] = [];
 
-//     if (entry.name.endsWith('.spec.ts')) {
-//       continue;
-//     }
+    for (const filePath of getTsFiles(apiRoot)) {
+      const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+      const relativePath = path.relative(process.cwd(), filePath);
 
-//     files.push(fullPath);
-//   }
+      for (let index = 0; index < lines.length; index++) {
+        const line = lines[index].trim();
+        if (!line.startsWith('export class ') || line === 'export class ') {
+          continue;
+        }
 
-//   return files;
-// }
+        let previous = index - 1;
+        while (previous >= 0 && lines[previous].trim() === '') {
+          previous--;
+        }
 
-// describe('API decorator ignore comments', () => {
-//   it('enforces istanbul ignore block around decorated class declarations', () => {
-//     const apiRoot = path.join(process.cwd(), 'src', 'api');
-//     const files = getTsFiles(apiRoot);
+        if (previous < 0 || !lines[previous].trim().startsWith('@')) {
+          continue;
+        }
 
-//     const violations: string[] = [];
+        const stopLine = lines[index + 1]?.trim();
+        if (stopLine !== '/* istanbul ignore stop */') {
+          violations.push(
+            `${relativePath}:${index + 1} missing ignore stop immediately after decorated class declaration`,
+          );
+        }
 
-//     for (const filePath of files) {
-//       const content = fs.readFileSync(filePath, 'utf8');
-//       const lines = content.split(/\r?\n/);
-//       const expectedStartLines = new Set<number>();
-//       const expectedStopLines = new Set<number>();
-//       const relativePath = path.relative(process.cwd(), filePath);
+        let firstDecorator = previous;
+        while (
+          firstDecorator >= 0 &&
+          lines[firstDecorator].trim().startsWith('@')
+        ) {
+          firstDecorator--;
+        }
 
-//       for (let i = 0; i < lines.length; i++) {
-//         const classLine = lines[i].trim();
-//         if (!classLine.startsWith('export class ')) {
-//           continue;
-//         }
+        if (
+          firstDecorator < 0 ||
+          lines[firstDecorator].trim() !== '/* istanbul ignore start */'
+        ) {
+          violations.push(
+            `${relativePath}:${index + 1} missing ignore start immediately before decorator block`,
+          );
+        }
+      }
+    }
 
-//         let prev = i - 1;
-//         while (prev >= 0 && lines[prev].trim() === '') {
-//           prev -= 1;
-//         }
-
-//         if (prev < 0 || !lines[prev].trim().startsWith('@')) {
-//           continue;
-//         }
-
-//         const stopLine = i + 1 < lines.length ? lines[i + 1].trim() : '';
-//         expectedStopLines.add(i + 2);
-//         if (stopLine !== '/* istanbul ignore stop */') {
-//           violations.push(
-//             `${relativePath}:${i + 1} missing ignore stop immediately after decorated class declaration`,
-//           );
-//         }
-
-//         let firstDecorator = prev;
-//         while (
-//           firstDecorator >= 0 &&
-//           lines[firstDecorator].trim().startsWith('@')
-//         ) {
-//           firstDecorator -= 1;
-//         }
-
-//         const startLine =
-//           firstDecorator >= 0 ? lines[firstDecorator].trim() : '';
-//         expectedStartLines.add(firstDecorator + 1);
-//         if (startLine !== '/* istanbul ignore start */') {
-//           violations.push(
-//             `${relativePath}:${i + 1} missing ignore start immediately before decorator block`,
-//           );
-//         }
-//       }
-
-//       for (let i = 0; i < lines.length; i++) {
-//         const line = lines[i].trim();
-//         const lineNumber = i + 1;
-
-//         if (
-//           line === '/* istanbul ignore start */' &&
-//           !expectedStartLines.has(lineNumber)
-//         ) {
-//           violations.push(
-//             `${relativePath}:${lineNumber} unexpected ignore start; no decorated class requires it here`,
-//           );
-//         }
-
-//         if (
-//           line === '/* istanbul ignore stop */' &&
-//           !expectedStopLines.has(lineNumber)
-//         ) {
-//           violations.push(
-//             `${relativePath}:${lineNumber} unexpected ignore stop; no decorated class requires it here`,
-//           );
-//         }
-//       }
-//     }
-
-//     expect(violations).toStrictEqual([]);
-//   });
-// });
-
-describe.skip('Decorator Ignore Comments', () => {
-  it('should validate ignore comments for decorated classes', () => {
-    // Test implementation goes here
+    expect(violations).toStrictEqual([]);
   });
 });
