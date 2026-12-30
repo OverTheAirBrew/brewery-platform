@@ -59,7 +59,18 @@ jobs:
       matrix:
         suite:
           - unit
-          - e2e
+          # - e2e
+        code:
+          - apps/backend
+          - apps/mqtt-server
+          - packages/plugin-marketplace
+          - packages/sdk
+          - plugins/fermentation-pid
+          - plugins/ftss-device
+          - plugins/local-device
+        include:
+          - suite: e2e
+            code: apps/backend
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -80,8 +91,8 @@ jobs:
         uses: codecov/codecov-action@v7.1.1
         with:
           token: ${{ secrets.CODECOV_SECRET }}
-          flags: ${{ matrix.suite }}tests
-          files: ./apps/backend/coverage/coverage-final.json
+          flags: ${{ matrix.code }}-${{ matrix.suite }}-tests
+          files: ./${{ matrix.code }}/coverage/coverage-final.json
 
   build-docker-images:
     needs:
@@ -123,7 +134,7 @@ jobs:
             TURBO_TOKEN=${{ secrets.TURBO_TOKEN }}
             TURBO_TEAM=${{ vars.TURBO_TEAM }}
           platforms: linux/amd64,linux/arm64
-          push: ${{ inputs.PUSH_IMAGES}}
+          push: ${{ inputs.PUSH_IMAGES }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
       - name: Generate artifact attestation
