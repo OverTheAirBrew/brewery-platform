@@ -6,7 +6,6 @@ import nestPackage from '@nestjs/common/package.json';
 import { ConfigType } from '../../config';
 import {
   DEFAULT_PLUGIN_PACKAGE_KEYWORDS,
-  DEFAULT_PLUGIN_PACKAGE_SCOPES,
   mergeCsvDefaults,
 } from './plugin-package-defaults';
 import zodPackage from 'zod/package.json';
@@ -23,10 +22,7 @@ export interface PluginPackageMetadata {
 }
 
 export interface PluginPackagePolicy {
-  scopes: readonly string[];
   keywords: readonly string[];
-  defaultScopes: readonly string[];
-  allowlist: readonly string[];
   nestVersion: string;
 }
 
@@ -34,26 +30,16 @@ export interface PluginPackagePolicy {
 @Injectable()
 export class PluginPackagePolicyService {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(ConfigService) private readonly configService: ConfigService,
-  ) {}
+  constructor(private readonly configService: ConfigService) {}
 
-  validate(metadata: PluginPackageMetadata, packageName: string) {
-    const config = this.configService.getOrThrow<ConfigType>('CONFIG').global;
-
+  async validate(metadata: PluginPackageMetadata, packageName: string) {
+    const config =
+      this.configService.getOrThrow<ConfigType>('CONFIG').pluginMarketplace;
     validatePluginPackage(metadata, packageName, {
-      scopes: mergeCsvDefaults(
-        config.PLUGIN_PACKAGE_SCOPES,
-        DEFAULT_PLUGIN_PACKAGE_SCOPES,
-      ),
       keywords: mergeCsvDefaults(
         config.PLUGIN_PACKAGE_KEYWORD,
         DEFAULT_PLUGIN_PACKAGE_KEYWORDS,
       ),
-      defaultScopes: DEFAULT_PLUGIN_PACKAGE_SCOPES,
-      allowlist: config.PLUGIN_PACKAGE_ALLOWLIST.split(',')
-        .map((entry) => entry.trim())
-        .filter(Boolean),
       nestVersion: nestPackage.version,
     });
   }
@@ -71,13 +57,6 @@ export function validatePluginPackage(
     );
   }
 
-  if (!policy.scopes.some((scope) => packageName.startsWith(`${scope}/`))) {
-    reject(
-      packageName,
-      `package scope must be one of: ${policy.scopes.join(', ')}`,
-    );
-  }
-
   if (
     !policy.keywords.some((keyword) => metadata.keywords?.includes(keyword))
   ) {
@@ -85,18 +64,6 @@ export function validatePluginPackage(
       packageName,
       `package must include one of these keywords: ${policy.keywords.join(', ')}`,
     );
-  }
-
-  const usesDefaultScope = policy.defaultScopes.some((scope) =>
-    packageName.startsWith(`${scope}/`),
-  );
-
-  if (
-    policy.allowlist.length > 0 &&
-    !usesDefaultScope &&
-    !policy.allowlist.includes(packageName)
-  ) {
-    reject(packageName, 'package is not present in the configured allowlist');
   }
 
   if (metadata.breweryPlatform?.apiVersion !== PLUGIN_API_VERSION) {

@@ -1,4 +1,3 @@
-export const DEFAULT_PLUGIN_PACKAGE_SCOPES = ['@overtheairbrew'] as const;
 export const DEFAULT_PLUGIN_PACKAGE_KEYWORDS = [
   'brewery-platform-plugin',
 ] as const;

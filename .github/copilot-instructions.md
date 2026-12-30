@@ -23,6 +23,7 @@ brewery-platform/
 │   ├── ftss-device/        # FTSS MQTT device plugin
 │   ├── local-device/       # Local device plugin
 │   └── fermentation-pid/   # Fermentation PID logic plugin
+├── testing/                # Publishable test fixtures, not core plugins
 └── brewery-platform-api-requests/  # API request examples & collection
 ```
 
@@ -269,13 +270,32 @@ src/
 - Leverage Swagger decorators for API documentation
 
 ### Plugin Development
-- Create publishable plugins under `plugins/<name>/`
+- Treat every package under `plugins/<name>/` as a production core plugin
+- Core plugins must be dependencies of `apps/backend`
+- Add each core plugin to `CORE_PLUGIN_PACKAGES` so the backend loads it
+- Put marketplace-only fixtures under `testing/`, not `plugins/`
 - Export a single default SDK manifest
 - Provider class names are stable contribution IDs
 - Do not add explicit contribution ID fields
 - Keep plugin runtime code independent of backend source imports
 - Use `PluginMqttPublisherToken` and `PluginTelemetryPublisherToken` for host adapters
 - Run plugin builds independently with `pnpm --filter <package-name> build`
+
+### Plugin Marketplace API Requests
+- Keep manual REST workflow examples in `brewery-platform-api-requests/`.
+- Organize Bruno requests by API namespace in subfolders, using a folder-level
+  base URL variable and inherited authentication.
+- When changing marketplace endpoints, update the corresponding
+  `brewery-platform-api-requests/marketplace/` requests in the same change.
+- Run the `users/login` Bruno request before authenticated requests; it stores
+  the bearer token for collection-level authentication.
+- Register a marketplace repository before discovery or installation.
+- The marketplace folder variables identify the repository/package under test
+  and should be used by repository, install, activate, deactivate, health,
+  update, and uninstall calls.
+- Use `@overtheairbrew/marketplace-test-plugin` for manual marketplace
+  workflows; it is intentionally capability-free and must be published before
+  install requests can exercise the GitHub Release path.
 
 ### Dependency and Lint Conventions
 - Runtime dependencies belong in `dependencies`
@@ -289,7 +309,8 @@ src/
 
 ### Test Organization
 - **Unit Tests**: `src/**/*.spec.ts`
-- **E2E Tests**: `test/**/*.e2e-spec.ts`
+- **Backend E2E Tests**: `test/**/*.e2e-spec.ts`
+- **Package E2E Tests**: package-local `src/**/*.e2e.spec.ts` when applicable
 - **Coverage Reports**: `coverage/` directory
 
 ### Running Tests
@@ -304,12 +325,21 @@ cd apps/backend
 pnpm run test              # Both suites
 pnpm run test:unit         # Unit only
 pnpm run test:e2e          # E2E only
+
+# Plugin marketplace package
+pnpm --filter @overtheairbrew/plugin-marketplace run test:unit
+pnpm --filter @overtheairbrew/plugin-marketplace run test:e2e
 ```
 
 ### Test Infrastructure
 - Tests use Testcontainers for database/cache testing
 - MySQL and Redis containers are provisioned automatically
 - No manual test database setup required
+- Package-local tests should expose a `vitest.config.mjs` with named projects
+  when editor test discovery is part of the workflow.
+- `@overtheairbrew/plugin-marketplace` Docker e2e coverage starts a real
+  container; it requires an available Docker daemon and removes the container
+  after the test.
 
 ## 🚢 Release Process
 
@@ -347,6 +377,7 @@ Private packages remain in the workspace and may be versioned/tagged according t
 | `docker-compose.yml` | Local development services |
 | `.github/workflows/` | CI/CD pipelines |
 | `apps/backend/vite.config.mjs` | Backend test configuration |
+| `brewery-platform-api-requests/` | Namespaced Bruno API workflows and manual marketplace testing |
 | `renovate.json` | Dependency update automation |
 
 ## 🔑 Important Notes for Contributors
@@ -366,7 +397,7 @@ Private packages remain in the workspace and may be versioned/tagged according t
 - Migrations run automatically in `start:dev`
 
 ### API Documentation
-- Swagger UI available at: `http://localhost:3000/api/docs`
+- Swagger UI available at: `http://localhost:5000/docs`
 - Generated from NestJS Swagger decorators
 - Keep decorators updated when modifying endpoints
 

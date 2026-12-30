@@ -9,10 +9,7 @@ import { LogicTypesService } from './logic-types.service';
 @ApiBearerAuth()
 export class LogicTypesController {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(LogicTypesService)
-    private readonly logicTypesService: LogicTypesService,
-  ) {}
+  constructor(private readonly logicTypesService: LogicTypesService) {}
 
   @Get('/')
   @ApiOkResponse({

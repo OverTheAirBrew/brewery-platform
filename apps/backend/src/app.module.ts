@@ -44,9 +44,12 @@ import { ActorSensorTypesModule } from './api/actor-sensor-types/actor-sensor-ty
 import { ApiKeysModule } from './api/api-keys/api-keys.module';
 import { JsonSchemaGeneratorModule } from './json-schema-generator/json-schema-generator.module';
 import { PluginMarketplaceModule } from './api/plugins/plugin-marketplace.module';
-import { loadDevelopmentPluginManifests } from './plugins/development-plugin-manifests';
+import { loadCorePluginManifests } from './plugins/core-plugin-manifests';
 import { PluginManifest } from '@overtheairbrew/sdk';
 import { DynamicModule } from '@nestjs/common';
+import { CacheModule } from '@nestjs/cache-manager';
+import KeyvRedis from '@keyv/redis';
+import { GitHubReleasePluginArtifactSource } from '@overtheairbrew/plugin-marketplace';
 
 @Catch(HttpException)
 class HttpExceptionFilter extends BaseExceptionFilter {
@@ -72,6 +75,16 @@ class HttpExceptionFilter extends BaseExceptionFilter {
     ConfigModule.forRoot({
       isGlobal: true,
       load: [config],
+    }),
+    CacheModule.registerAsync({
+      isGlobal: true,
+      useFactory: (configService: ConfigService) => {
+        const config = configService.getOrThrow<ConfigType>('CONFIG');
+        return {
+          stores: [new KeyvRedis(config.redis.REDIS_URL)],
+        };
+      },
+      inject: [ConfigService],
     }),
     JwtModule.registerAsync({
       global: true,
@@ -107,7 +120,9 @@ class HttpExceptionFilter extends BaseExceptionFilter {
     ActorsModule,
     ActorSensorTypesModule,
     JsonSchemaGeneratorModule,
-    PluginMarketplaceModule,
+    PluginMarketplaceModule.registerAsync({
+      sources: [new GitHubReleasePluginArtifactSource()],
+    }),
   ],
   providers: [
     {
@@ -142,5 +157,5 @@ export function createAppModule(
 }
 
 export async function createConfiguredAppModule(): Promise<DynamicModule> {
-  return createAppModule(await loadDevelopmentPluginManifests());
+  return createAppModule(await loadCorePluginManifests());
 }

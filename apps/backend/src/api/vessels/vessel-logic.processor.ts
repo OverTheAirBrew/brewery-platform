@@ -8,9 +8,7 @@ import { Inject } from '@nestjs/common';
 @Processor('logic-processing-queue')
 export class LogicProcessingConsumer extends WorkerHost {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(VesselsService) private readonly vesselsService: VesselsService,
-  ) {
+  constructor(private readonly vesselsService: VesselsService) {
     super();
   }
 

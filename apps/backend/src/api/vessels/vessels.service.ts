@@ -25,9 +25,7 @@ export class VesselsService {
   constructor(
     @Inject(REPOSITORIES.VesselRepository)
     private readonly vesselRepository: typeof Vessel,
-    @Inject(LogicTypesService)
     private readonly logicTypesService: LogicTypesService,
-    @Inject(ActorSensorTypesService)
     private readonly actorSensorTypesService: ActorSensorTypesService,
     @Inject('logic-processing-queue') private readonly queue: CustomQueue,
   ) {

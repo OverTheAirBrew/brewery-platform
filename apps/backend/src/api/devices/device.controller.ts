@@ -29,9 +29,7 @@ const EmptyBodySchema = z.object({}).strict();
 @Controller('/devices')
 export class DevicesController {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(DeviceService) private readonly deviceService: DeviceService,
-  ) {}
+  constructor(private readonly deviceService: DeviceService) {}
 
   @Post('/')
   @ApiCreatedResponse({

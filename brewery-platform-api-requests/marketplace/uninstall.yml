@@ -1,0 +1,22 @@
+info:
+  name: uninstall
+  type: http
+  seq: 9
+
+http:
+  method: DELETE
+  url: "{{marketplace_base_url}}"
+  body:
+    type: json
+    data: |-
+      {
+        "packageName": "{{marketplace_package_name}}"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

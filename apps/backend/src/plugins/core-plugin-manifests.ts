@@ -6,30 +6,18 @@ import {
 } from '@overtheairbrew/sdk';
 import { loadPluginPackage } from './load-plugin-package';
 
-const logger = new Logger('DevelopmentPluginManifests');
-const DEFAULT_DEV_PLUGIN_PACKAGES = [
+const logger = new Logger('CorePluginManifests');
+
+export const CORE_PLUGIN_PACKAGES = [
   '@overtheairbrew/ftss-device-plugin',
   '@overtheairbrew/local-device-plugin',
   '@overtheairbrew/fermentation-pid-plugin',
-];
+] as const;
 
-export async function loadDevelopmentPluginManifests(): Promise<
-  PluginManifest[]
-> {
-  if (process.env.NODE_ENV === 'production') {
-    return [];
-  }
-
-  const packageNames = (
-    process.env.DEV_PLUGIN_PACKAGES ?? DEFAULT_DEV_PLUGIN_PACKAGES.join(',')
-  )
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-
+export async function loadCorePluginManifests(): Promise<PluginManifest[]> {
   const manifests: PluginManifest[] = [];
 
-  for (const packageName of packageNames) {
+  for (const packageName of CORE_PLUGIN_PACKAGES) {
     try {
       const loadedPackage = await loadPluginPackage(packageName);
       const manifest = loadedPackage.default ?? loadedPackage;
@@ -37,15 +25,17 @@ export async function loadDevelopmentPluginManifests(): Promise<
       manifests.push(manifest as unknown as PluginManifest);
     } catch (error) {
       if (error instanceof PluginManifestValidationError) {
-        logger.warn(
-          `Skipping local plugin package "${packageName}" because its manifest is invalid: ${error.message}`,
+        logger.error(
+          `Core plugin "${packageName}" has an invalid manifest: ${error.message}`,
         );
-        continue;
+      } else {
+        logger.error(
+          `Core plugin "${packageName}" could not be loaded: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
       }
-
-      logger.warn(
-        `Skipping local plugin package "${packageName}" because it could not be loaded`,
-      );
+      throw error;
     }
   }
 

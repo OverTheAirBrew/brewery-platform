@@ -18,9 +18,7 @@ import { SensorsService } from './sensors.service';
 @Controller('/sensors')
 export class SensorsController {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(SensorsService) private readonly sensorService: SensorsService,
-  ) {}
+  constructor(private readonly sensorService: SensorsService) {}
 
   @Post('/')
   @ApiCreatedResponse({

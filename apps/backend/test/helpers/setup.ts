@@ -20,9 +20,6 @@ beforeAll(async () => {
   vitest.stubEnv('MQTT_URL', inject('MQTT_URL'));
   vitest.stubEnv('MYSQL_URL', inject('MYSQL_URL'));
   vitest.stubEnv('REDIS_URL', inject('REDIS_URL'));
-
-  vitest.spyOn(console, 'log').mockImplementation(() => {});
-  vitest.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 beforeEach(async () => {

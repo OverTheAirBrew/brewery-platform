@@ -9,12 +9,14 @@ import {
   UpdatedAt,
 } from 'sequelize-typescript';
 
-export type PluginInstallationStatus = 'inactive' | 'active' | 'error';
+export type PluginInstallationStatus =
+  'starting' | 'inactive' | 'active' | 'degraded' | 'error';
 
 export interface RepositoryPluginInstallation {
   id?: string;
   packageName: string;
   version: string;
+  repository?: string | null;
   status: PluginInstallationStatus;
   config?: Record<string, unknown>;
   error?: string | null;
@@ -44,6 +46,12 @@ export class PluginInstallation extends Model<RepositoryPluginInstallation> {
     allowNull: false,
   })
   version: string;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  repository: string | null;
 
   @Column({
     type: DataType.STRING,

@@ -1,7 +1,6 @@
 import { readFile } from 'fs/promises';
 import { createRequire } from 'module';
-import { dirname, join } from 'path';
-import { pathToFileURL } from 'url';
+import { join, resolve } from 'path';
 
 type PackageJson = {
   exports?: string | Record<string, unknown>;
@@ -12,6 +11,51 @@ export async function loadPluginPackage(
   packageName: string,
   installationDirectory = process.cwd(),
 ) {
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    packageName.startsWith('@overtheairbrew/')
+  ) {
+    const workspacePackageName = packageName.split('/')[1];
+    const workspaceDirectoryName = workspacePackageName.replace(/-plugin$/, '');
+    const workspacePackageDirectory = resolve(
+      installationDirectory,
+      '..',
+      '..',
+      'plugins',
+      workspaceDirectoryName,
+    );
+    const workspacePackageJsonPath = join(
+      workspacePackageDirectory,
+      'package.json',
+    );
+
+    await readFile(workspacePackageJsonPath, 'utf8');
+    const workspacePackageJson = JSON.parse(
+      await readFile(workspacePackageJsonPath, 'utf8'),
+    ) as PackageJson;
+    const rootExport =
+      typeof workspacePackageJson.exports === 'object'
+        ? workspacePackageJson.exports['.']
+        : undefined;
+    const requireEntry =
+      typeof rootExport === 'object' &&
+      rootExport !== null &&
+      'require' in rootExport &&
+      typeof rootExport.require === 'string'
+        ? rootExport.require
+        : undefined;
+
+    if (!requireEntry) {
+      throw new Error(
+        `Package ${packageName} does not expose a CommonJS entrypoint`,
+      );
+    }
+    const requireFromWorkspace = createRequire(workspacePackageJsonPath);
+    return requireFromWorkspace(
+      join(workspacePackageDirectory, requireEntry),
+    ) as Record<string, unknown>;
+  }
+
   const requireFromInstallation = createRequire(
     join(installationDirectory, 'package.json'),
   );
@@ -25,20 +69,17 @@ export async function loadPluginPackage(
     typeof packageJson.exports === 'object'
       ? packageJson.exports['.']
       : undefined;
-  const importEntry =
+  const requireEntry =
     typeof rootExport === 'object' &&
     rootExport !== null &&
-    'import' in rootExport &&
-    typeof rootExport.import === 'string'
-      ? rootExport.import
-      : packageJson.module;
-
-  if (!importEntry) {
-    throw new Error(`Package ${packageName} does not expose an ESM entrypoint`);
+    'require' in rootExport &&
+    typeof rootExport.require === 'string'
+      ? rootExport.require
+      : undefined;
+  if (!requireEntry) {
+    throw new Error(
+      `Package ${packageName} does not expose a CommonJS entrypoint`,
+    );
   }
-
-  const specifier = pathToFileURL(
-    join(dirname(packageJsonPath), importEntry),
-  ).href;
-  return import(specifier);
+  return requireFromInstallation(packageName) as Record<string, unknown>;
 }

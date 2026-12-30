@@ -16,7 +16,6 @@ export class DeviceTypesService {
   constructor(
     @Inject(PLUGIN_REGISTRATIONS.devices)
     private readonly deviceRegistrations: PluginDeviceRegistration[],
-    @Inject(JsonSchemaGeneratorService)
     private readonly jsonSchemaGenerator: JsonSchemaGeneratorService,
   ) {}
 

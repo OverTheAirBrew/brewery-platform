@@ -22,6 +22,10 @@ export async function up({
       type: DataTypes.STRING,
       allowNull: false,
     },
+    repository: {
+      type: DataTypes.STRING,
+      allowNull: true,
+    },
     status: {
       type: DataTypes.STRING,
       allowNull: false,

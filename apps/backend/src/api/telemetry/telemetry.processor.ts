@@ -9,10 +9,7 @@ import { Inject } from '@nestjs/common';
 @Processor(QUEUE_NAME.toString())
 export class TelemetryProcessor extends WorkerHost {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(TelemetryService)
-    private readonly telemetryService: TelemetryService,
-  ) {
+  constructor(private readonly telemetryService: TelemetryService) {
     super();
   }
 

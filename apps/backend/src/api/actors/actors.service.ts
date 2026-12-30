@@ -16,15 +16,13 @@ import { UpdateAuthorizePublishSubscribe } from '../../mqtt-client/events/update
 export class ActorsService {
   /* istanbul ignore stop */
   constructor(
-    @Inject(ActorSensorTypesService)
     private readonly actorSensorTypesService: ActorSensorTypesService,
     @Inject(REPOSITORIES.ActorRepository)
     private readonly actorRepository: typeof Actor,
     @Inject(REPOSITORIES.DeviceRepository)
     private readonly deviceRepository: typeof Device,
-    @Inject(DeviceTypesService)
     private readonly deviceTypesService: DeviceTypesService,
-    @Inject(MqttService) private readonly mqttClient: MqttService,
+    private readonly mqttClient: MqttService,
   ) {}
 
   async createActor(actor: ActorDto) {

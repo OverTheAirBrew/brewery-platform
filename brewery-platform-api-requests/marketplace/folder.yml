@@ -1,0 +1,16 @@
+info:
+  name: marketplace
+  type: folder
+  seq: 8
+
+request:
+  auth: inherit
+  variables:
+    - name: marketplace_base_url
+      value: "{{base_url}}/plugins/marketplace"
+    - name: marketplace_package_version
+      value: latest
+    - name: marketplace_package_name
+      value: "@overtheairbrew/marketplace-test-plugin"
+    - name: marketplace_repository
+      value: "overtheairbrew/marketplace-test-plugin"

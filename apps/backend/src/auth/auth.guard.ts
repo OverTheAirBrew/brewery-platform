@@ -17,9 +17,9 @@ import { ADMIN_ONLY_KEY } from './admin.decorator';
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
-    @Inject(JwtService) private readonly jwtService: JwtService,
-    @Inject(Reflector) private readonly reflector: Reflector,
-    @Inject(ApiKeysService) private apiKeysService: ApiKeysService,
+    private readonly jwtService: JwtService,
+    private readonly reflector: Reflector,
+    private apiKeysService: ApiKeysService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

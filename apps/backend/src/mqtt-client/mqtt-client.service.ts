@@ -22,7 +22,7 @@ export class MqttService implements OnApplicationBootstrap {
 
   constructor(
     @Inject(MQTT_SERVICE) private readonly mqttClient: ClientProxy,
-    @Inject(ConfigService) configService: ConfigService,
+    configService: ConfigService,
   ) {
     const config = configService.get<ConfigType>('CONFIG');
     this.postfix = config!.mqtt.MQTT_POSTFIX || undefined;

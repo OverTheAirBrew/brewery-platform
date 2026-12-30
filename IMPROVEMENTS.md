@@ -1,5 +1,24 @@
 # Improvement Backlog
 
+## Implementation Status
+
+Implemented:
+
+- Typed plugin worker lifecycle IPC messages
+- Runtime status registry with PID, uptime, heartbeat, restart count, and capabilities
+- Marketplace health endpoints
+- Bounded worker restarts with exponential backoff
+- Staged package updates with backup rollback
+- Explicit host MQTT and telemetry adapter tokens
+- ESM-only plugin loading and direct-package development loading
+- Process/Docker runtime selection
+
+Remaining:
+
+- Container-level resource isolation
+- Cross-process capability method invocation
+- Upgrade orchestration through a dedicated capability handoff
+
 ## Plugin Runtime
 
 - Connect isolated marketplace plugin workers to backend capability discovery.

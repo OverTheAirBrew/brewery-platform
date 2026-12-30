@@ -25,15 +25,14 @@ import { DeviceNotFoundError } from './errors/device-not-found-error';
 export class DeviceService {
   /* istanbul ignore stop */
   constructor(
-    @Inject(DeviceTypesService) private deviceTypeService: DeviceTypesService,
+    private deviceTypeService: DeviceTypesService,
     @Inject(REPOSITORIES.DeviceRepository)
     private readonly deviceRepository: typeof Device,
     @Inject(REPOSITORIES.SingleUseCodesRepository)
     private readonly singleUseCodesRepository: typeof SingleUseCodes,
-    @Inject(MqttService) private readonly mqttClient: MqttService,
-    @Inject(JsonSchemaGeneratorService)
+    private readonly mqttClient: MqttService,
     private readonly jsonSchemaGeneratorService: JsonSchemaGeneratorService,
-    @Inject(ConfigService) private readonly configService: ConfigService,
+    private readonly configService: ConfigService,
   ) {}
 
   async createDevice(deviceDto: DeviceDto) {

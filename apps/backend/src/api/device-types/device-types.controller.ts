@@ -10,10 +10,7 @@ import { Public } from '../../auth/public.decorator';
 @ApiBearerAuth()
 export class DeviceTypesController {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(DeviceTypesService)
-    private readonly deviceTypesService: DeviceTypesService,
-  ) {}
+  constructor(private readonly deviceTypesService: DeviceTypesService) {}
 
   @Get('/')
   @ApiOkResponse({

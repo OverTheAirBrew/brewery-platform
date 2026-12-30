@@ -5,15 +5,15 @@ import {
 } from './plugin-marketplace.types';
 
 describe('plugin marketplace request schemas', () => {
-  it('accepts scoped npm packages and default installation values', () => {
+  it('requires a GitHub repository with default installation values', () => {
     expect(
       InstallPluginSchema.parse({
-        packageName: '@example/temperature',
+        repository: 'example/temperature-plugin',
       }),
     ).toEqual({
-      packageName: '@example/temperature',
       version: 'latest',
       config: {},
+      repository: 'example/temperature-plugin',
     });
   });
 
@@ -23,5 +23,26 @@ describe('plugin marketplace request schemas', () => {
         packageName: '../../temperature',
       }),
     ).toThrow();
+  });
+
+  it('requires a repository for GitHub releases', () => {
+    expect(() =>
+      InstallPluginSchema.parse({
+        repository: 'invalid',
+      }),
+    ).toThrow();
+  });
+
+  it('accepts a GitHub release reference', () => {
+    expect(
+      InstallPluginSchema.parse({
+        repository: 'example/temperature-plugin',
+        version: 'v1.0.0',
+      }),
+    ).toEqual({
+      repository: 'example/temperature-plugin',
+      version: 'v1.0.0',
+      config: {},
+    });
   });
 });

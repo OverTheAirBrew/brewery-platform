@@ -1,0 +1,22 @@
+info:
+  name: deactivate
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{marketplace_base_url}}/deactivate"
+  body:
+    type: json
+    data: |-
+      {
+        "packageName": "{{marketplace_package_name}}"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

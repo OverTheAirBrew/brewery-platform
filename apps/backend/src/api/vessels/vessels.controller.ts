@@ -31,9 +31,8 @@ type AutoControlRequest = z.infer<typeof AutoControlSchema>;
 export class VesselsController {
   /* istanbul ignore stop */
   constructor(
-    @Inject(VesselsService)
     private readonly vesselsService: VesselsService,
-    @Inject(MqttService) private readonly mqttService: MqttService,
+    private readonly mqttService: MqttService,
   ) {}
 
   @Post()

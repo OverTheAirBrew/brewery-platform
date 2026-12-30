@@ -7,10 +7,7 @@ import { ActorTypeNotFoundError } from './errors/actor-type-not-found-error';
 @Injectable()
 export class ActorSensorTypesService {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(DeviceTypesService)
-    private readonly deviceTypesService: DeviceTypesService,
-  ) {}
+  constructor(private readonly deviceTypesService: DeviceTypesService) {}
 
   async getRawSensorType(deviceTypeId: string, sensorTypeId: string) {
     const deviceType = await this.deviceTypesService.getByNameRaw(deviceTypeId);

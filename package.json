@@ -9,7 +9,7 @@
     "test:unit": "turbo test:unit",
     "test:e2e": "turbo test:e2e",
     "test:e2e:cov": "turbo test:e2e:cov",
-    "test:all": "turbo test && turbo test:e2e",
+    "test:all": "turbo test:unit && turbo test:e2e",
     "lint": "turbo lint",
     "lint:fix": "turbo lint:fix",
     "typecheck": "turbo typecheck",

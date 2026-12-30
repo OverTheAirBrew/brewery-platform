@@ -1,8 +1,6 @@
 import {
   ConflictException,
   Injectable,
-  InternalServerErrorException,
-  Logger,
   NotFoundException,
   OnApplicationBootstrap,
   OnApplicationShutdown,
@@ -10,22 +8,27 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ChildProcess, fork } from 'child_process';
-import { mkdir, readFile, rm, writeFile } from 'fs/promises';
+import { mkdir, readFile, rename, rm } from 'fs/promises';
 import { join } from 'path';
-import { spawn } from 'child_process';
 import { ConfigType } from '../../config';
 import { REPOSITORIES } from '../../data/data.abstractions';
 import { PluginInstallation } from '../../data/entities/plugin-installation.entity';
-import { InstallPluginRequest } from './plugin-marketplace.types';
+import {
+  InstallPluginRequest,
+  UpdatePluginRequest,
+} from './plugin-marketplace.types';
 import {
   PluginPackageMetadata,
   PluginPackagePolicyService,
 } from './plugin-package-policy';
-
-type WorkerMessage =
-  | { type: 'ready'; pluginId: string; version: string }
-  | { type: 'error'; error: string };
+import {
+  PluginArtifactService,
+  PluginMarketplaceService as RuntimePluginMarketplaceService,
+  PluginRuntimeStatus,
+} from '@overtheairbrew/plugin-marketplace';
+import { PluginMarketplaceDiscoveryService } from './plugin-marketplace.discovery';
+import { CORE_PLUGIN_PACKAGES } from '../../plugins/core-plugin-manifests';
+import { PluginRepositoryService } from './plugin-repository.service';
 
 /* istanbul ignore start */
 @Injectable()
@@ -33,16 +36,15 @@ export class PluginMarketplaceService
   implements OnApplicationBootstrap, OnApplicationShutdown
 {
   /* istanbul ignore stop */
-  private readonly logger = new Logger(PluginMarketplaceService.name);
-  private readonly workers = new Map<string, ChildProcess>();
-
   constructor(
     @Inject(REPOSITORIES.PluginInstallationRepository)
     private readonly repository: typeof PluginInstallation,
-    @Inject(ConfigService)
     private readonly configService: ConfigService,
-    @Inject(PluginPackagePolicyService)
     private readonly packagePolicy: PluginPackagePolicyService,
+    private readonly runtimeMarketplace: RuntimePluginMarketplaceService,
+    private readonly discovery: PluginMarketplaceDiscoveryService,
+    private readonly artifacts: PluginArtifactService,
+    private readonly repositories: PluginRepositoryService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -52,7 +54,9 @@ export class PluginMarketplaceService
 
     for (const installation of installations) {
       try {
-        await this.startWorker(installation);
+        await this.runtimeMarketplace.activate(
+          this.toWorkerDescriptor(installation),
+        );
       } catch (error) {
         await this.markError(installation, error);
       }
@@ -60,9 +64,10 @@ export class PluginMarketplaceService
   }
 
   async onApplicationShutdown() {
+    const activeRuntimes = this.runtimeMarketplace.healthList();
     await Promise.all(
-      [...this.workers.keys()].map((packageName) =>
-        this.stopWorker(packageName),
+      activeRuntimes.map((runtime) =>
+        this.runtimeMarketplace.deactivate(runtime.packageName),
       ),
     );
   }
@@ -75,48 +80,98 @@ export class PluginMarketplaceService
     return installations.map((installation) => this.serialize(installation));
   }
 
+  async available() {
+    const [availablePackages, installations] = await Promise.all([
+      this.discovery.discover(),
+      this.repository.findAll(),
+    ]);
+    const installationsByPackage = new Map(
+      installations.map((installation) => [
+        installation.packageName,
+        installation,
+      ]),
+    );
+
+    return availablePackages.map((availablePackage) => {
+      const installation = installationsByPackage.get(
+        availablePackage.packageName,
+      );
+      return {
+        ...availablePackage,
+        installed: Boolean(installation),
+        installedVersion: installation?.version,
+        installationStatus: installation?.status,
+      };
+    });
+  }
+
+  async health(packageName: string) {
+    const installation = await this.getInstallation(packageName);
+    const runtime = this.runtimeMarketplace.health(packageName);
+    return {
+      packageName,
+      installed: true,
+      status: installation.status,
+      state: runtime.state,
+      version: installation.version,
+      pid: runtime.pid,
+      uptimeMs: runtime.uptimeMs,
+      restartCount: runtime.restartCount,
+      lastHeartbeatAt: runtime.lastHeartbeatAt,
+      lastError: runtime.lastError ?? installation.error,
+      capabilities: runtime.capabilities,
+    };
+  }
+
+  async healthList(): Promise<PluginRuntimeStatus[]> {
+    return this.runtimeMarketplace.healthList();
+  }
+
   async install(input: InstallPluginRequest) {
+    const packageName = await this.repositories.requirePackageName(
+      input.repository,
+    );
+    if (
+      CORE_PLUGIN_PACKAGES.includes(
+        packageName as (typeof CORE_PLUGIN_PACKAGES)[number],
+      )
+    ) {
+      throw new ConflictException(
+        `${packageName} is provided as a core plugin`,
+      );
+    }
     const existing = await this.repository.findOne({
-      where: { packageName: input.packageName },
+      where: { packageName },
     });
 
     if (existing) {
-      throw new ConflictException(`${input.packageName} is already installed`);
+      throw new ConflictException(`${packageName} is already installed`);
     }
-
-    const installationDirectory = this.installationDirectory(input.packageName);
+    const installationDirectory = this.installationDirectory(packageName);
     await mkdir(installationDirectory, { recursive: true });
 
     try {
-      await writeFile(
-        join(installationDirectory, 'package.json'),
-        JSON.stringify({
-          name: 'brewery-platform-plugin-installation',
-          private: true,
-          type: 'module',
-        }),
+      await this.artifacts.install(
+        {
+          source: 'github',
+          packageName,
+          version: input.version,
+          repository: input.repository,
+        },
+        installationDirectory,
       );
-
-      await this.runNpm(installationDirectory, [
-        'install',
-        '--no-audit',
-        '--no-fund',
-        '--ignore-scripts',
-        '--registry',
-        this.getConfig().global.PLUGIN_NPM_REGISTRY,
-        `${input.packageName}@${input.version}`,
-      ]);
 
       const installed = await this.readInstalledPackage(
         installationDirectory,
-        input.packageName,
+        packageName,
       );
-      this.validatePackage(input.packageName, installed);
+      await this.validatePackage(packageName, installed);
 
       return this.serialize(
         await this.repository.create({
-          packageName: input.packageName,
+          packageName,
           version: installed.version,
+          repository: input.repository ?? null,
           status: 'inactive',
           config: input.config,
           activatedAt: null,
@@ -132,12 +187,10 @@ export class PluginMarketplaceService
   async activate(packageName: string) {
     const installation = await this.getInstallation(packageName);
 
-    if (installation.status === 'active' && this.workers.has(packageName)) {
-      return this.serialize(installation);
-    }
-
     try {
-      await this.startWorker(installation);
+      await this.runtimeMarketplace.activate(
+        this.toWorkerDescriptor(installation),
+      );
       installation.status = 'active';
       installation.error = null;
       installation.activatedAt = new Date();
@@ -153,7 +206,7 @@ export class PluginMarketplaceService
 
   async deactivate(packageName: string) {
     const installation = await this.getInstallation(packageName);
-    await this.stopWorker(packageName);
+    await this.runtimeMarketplace.deactivate(packageName);
     installation.status = 'inactive';
     installation.error = null;
     installation.activatedAt = null;
@@ -161,145 +214,72 @@ export class PluginMarketplaceService
     return this.serialize(installation);
   }
 
+  async update(input: UpdatePluginRequest) {
+    const installation = await this.getInstallation(input.packageName);
+    await this.runtimeMarketplace.deactivate(input.packageName);
+
+    const directory = this.installationDirectory(input.packageName);
+    const backupDirectory = `${directory}.backup`;
+    await mkdir(directory, { recursive: true });
+    await rm(backupDirectory, { recursive: true, force: true });
+
+    try {
+      await rename(directory, backupDirectory);
+      await mkdir(directory, { recursive: true });
+      await this.artifacts.install(
+        {
+          source: 'github',
+          repository: installation.repository ?? undefined,
+          packageName: installation.packageName,
+          version: input.version,
+        },
+        directory,
+      );
+
+      const installed = await this.readInstalledPackage(
+        directory,
+        input.packageName,
+      );
+      await this.validatePackage(input.packageName, installed);
+
+      installation.version = installed.version;
+      installation.status = 'inactive';
+      installation.error = null;
+      installation.activatedAt = null;
+      await installation.save();
+
+      await this.runtimeMarketplace.activate(
+        this.toWorkerDescriptor(installation),
+      );
+      installation.status = 'active';
+      installation.error = null;
+      installation.activatedAt = new Date();
+      await installation.save();
+
+      await rm(backupDirectory, { recursive: true, force: true });
+      return this.serialize(installation);
+    } catch (error) {
+      await this.runtimeMarketplace.deactivate(input.packageName);
+      await rm(directory, { recursive: true, force: true });
+      await rename(backupDirectory, directory).catch(() => undefined);
+      await this.markError(
+        installation,
+        error instanceof Error ? error : new Error(String(error)),
+      );
+      throw new ServiceUnavailableException(
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  }
+
   async uninstall(packageName: string) {
     const installation = await this.getInstallation(packageName);
-    await this.stopWorker(packageName);
+    await this.runtimeMarketplace.deactivate(packageName);
     await rm(this.installationDirectory(packageName), {
       recursive: true,
       force: true,
     });
     await installation.destroy();
-  }
-
-  private async startWorker(installation: PluginInstallation) {
-    if (this.workers.has(installation.packageName)) {
-      return;
-    }
-
-    const config = this.getConfig();
-    const worker = fork(
-      join(__dirname, 'plugin-worker.js'),
-      [
-        this.installationDirectory(installation.packageName),
-        installation.packageName,
-        JSON.stringify(installation.config ?? {}),
-        installation.version,
-      ],
-      {
-        stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-      },
-    );
-
-    this.workers.set(installation.packageName, worker);
-    worker.stdout?.on('data', (data) =>
-      this.logger.debug(`[${installation.packageName}] ${String(data).trim()}`),
-    );
-    worker.stderr?.on('data', (data) =>
-      this.logger.error(`[${installation.packageName}] ${String(data).trim()}`),
-    );
-
-    await new Promise<void>((resolve, reject) => {
-      let ready = false;
-      const timeout = setTimeout(() => {
-        void this.stopWorker(installation.packageName);
-        reject(
-          new Error(
-            `Plugin ${installation.packageName} did not start within ${config.global.PLUGIN_STARTUP_TIMEOUT_MS}ms`,
-          ),
-        );
-      }, config.global.PLUGIN_STARTUP_TIMEOUT_MS);
-
-      worker.once('message', (message: WorkerMessage) => {
-        clearTimeout(timeout);
-        if (message.type === 'ready') {
-          ready = true;
-          resolve();
-        } else {
-          reject(new Error(message.error));
-        }
-      });
-
-      worker.once('exit', (code) => {
-        clearTimeout(timeout);
-        if (!ready) {
-          this.workers.delete(installation.packageName);
-          reject(new Error(`Plugin process exited with code ${code}`));
-        }
-      });
-    });
-
-    worker.once('exit', (code) => {
-      if (this.workers.get(installation.packageName) !== worker) {
-        return;
-      }
-      this.workers.delete(installation.packageName);
-      void this.repository
-        .findOne({ where: { packageName: installation.packageName } })
-        .then((persistedInstallation) => {
-          if (persistedInstallation) {
-            return this.markError(
-              persistedInstallation,
-              new Error(`Plugin process exited unexpectedly with code ${code}`),
-            );
-          }
-        })
-        .catch((error) =>
-          this.logger.error(
-            `Failed to persist plugin crash state for ${installation.packageName}`,
-            error,
-          ),
-        );
-    });
-  }
-
-  private async stopWorker(packageName: string) {
-    const worker = this.workers.get(packageName);
-    if (!worker) return;
-
-    this.workers.delete(packageName);
-    if (!worker.connected) {
-      worker.kill('SIGTERM');
-      return;
-    }
-
-    await new Promise<void>((resolve) => {
-      const timeout = setTimeout(() => {
-        worker.kill('SIGTERM');
-        resolve();
-      }, 5_000);
-
-      worker.once('exit', () => {
-        clearTimeout(timeout);
-        resolve();
-      });
-      worker.send('shutdown');
-    });
-  }
-
-  private async runNpm(directory: string, args: string[]) {
-    await new Promise<void>((resolve, reject) => {
-      const child = spawn('npm', args, {
-        cwd: directory,
-        shell: false,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      let output = '';
-
-      child.stdout.on('data', (data) => (output += String(data)));
-      child.stderr.on('data', (data) => (output += String(data)));
-      child.once('error', reject);
-      child.once('exit', (code) => {
-        if (code === 0) {
-          resolve();
-        } else {
-          reject(
-            new InternalServerErrorException(
-              `npm install failed for the plugin: ${output.trim()}`,
-            ),
-          );
-        }
-      });
-    });
   }
 
   private async readInstalledPackage(
@@ -326,11 +306,11 @@ export class PluginMarketplaceService
     return packageJson as PluginPackageMetadata;
   }
 
-  private validatePackage(
+  private async validatePackage(
     packageName: string,
     metadata: PluginPackageMetadata,
   ) {
-    this.packagePolicy.validate(metadata, packageName);
+    await this.packagePolicy.validate(metadata, packageName);
   }
 
   private async getInstallation(packageName: string) {
@@ -355,6 +335,7 @@ export class PluginMarketplaceService
       id: installation.id,
       packageName: installation.packageName,
       version: installation.version,
+      repository: installation.repository ?? undefined,
       status: installation.status,
       config: installation.config,
       error: installation.error ?? undefined,
@@ -372,5 +353,16 @@ export class PluginMarketplaceService
 
   private getConfig() {
     return this.configService.getOrThrow<ConfigType>('CONFIG');
+  }
+
+  private toWorkerDescriptor(installation: PluginInstallation) {
+    return {
+      packageName: installation.packageName,
+      version: installation.version,
+      installationDirectory: this.installationDirectory(
+        installation.packageName,
+      ),
+      configuration: installation.config ?? {},
+    };
   }
 }

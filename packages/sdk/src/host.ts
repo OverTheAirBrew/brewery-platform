@@ -25,3 +25,34 @@ export abstract class PluginContext {
   abstract readonly version: string;
   abstract getConfiguration<T>(): T;
 }
+
+export type PluginCapabilitiesSummary = {
+  devices: string[];
+  sensors: string[];
+  actors: string[];
+  logics: string[];
+};
+
+export type PluginWorkerLifecycleMessage =
+  | {
+      type: 'register';
+      pluginId: string;
+      version: string;
+      capabilities: PluginCapabilitiesSummary;
+    }
+  | {
+      type: 'ready';
+      pluginId: string;
+      version: string;
+    }
+  | {
+      type: 'heartbeat';
+      pluginId: string;
+      pid: number;
+      uptimeMs: number;
+    }
+  | {
+      type: 'error';
+      pluginId?: string;
+      error: string;
+    };

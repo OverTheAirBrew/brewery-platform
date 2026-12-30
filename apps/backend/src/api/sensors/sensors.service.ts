@@ -17,9 +17,8 @@ export class SensorsService {
     private readonly deviceRepository: typeof Device,
     @Inject(REPOSITORIES.SensorRepository)
     private readonly sensorRepository: typeof Sensor,
-    @Inject(DeviceTypesService)
     private readonly deviceTypesService: DeviceTypesService,
-    @Inject(MqttService) private readonly mqttClient: MqttService,
+    private readonly mqttClient: MqttService,
   ) {}
 
   async createSensor(sensorDto: SensorDto) {

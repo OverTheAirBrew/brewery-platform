@@ -1,0 +1,23 @@
+info:
+  name: update
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{marketplace_base_url}}/update"
+  body:
+    type: json
+    data: |-
+      {
+        "packageName": "{{marketplace_package_name}}",
+        "version": "{{marketplace_package_version}}"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

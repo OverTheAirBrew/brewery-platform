@@ -19,9 +19,7 @@ import { MessagePattern, Payload, Transport } from '@nestjs/microservices';
 @Controller('/users')
 export class UsersController {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(UsersService) private readonly userService: UsersService,
-  ) {}
+  constructor(private readonly userService: UsersService) {}
 
   @Public()
   @Post('/login')

@@ -2,6 +2,7 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'plugins/*'
+  - 'testing/*'
 overrides:
   webpack: ^5.112.0
 allowBuilds:
@@ -10,6 +11,7 @@ allowBuilds:
   '@suites/di.nestjs': true
   '@suites/doubles.vitest': true
   '@swc/core': true
+  core-js: true
   cpu-features: true
   esbuild: false
   msgpackr-extract: true

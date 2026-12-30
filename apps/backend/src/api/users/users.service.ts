@@ -7,7 +7,7 @@ import { createHash } from 'crypto';
 @Injectable()
 export class UsersService {
   /* istanbul ignore stop */
-  constructor(@Inject(JwtService) private readonly jwtService: JwtService) {}
+  constructor(private readonly jwtService: JwtService) {}
 
   private readonly users = [
     {

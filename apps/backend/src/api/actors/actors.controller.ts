@@ -18,9 +18,7 @@ import { ActorsService } from './actors.service';
 @Controller('/actors')
 export class ActorsController {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(ActorsService) private readonly actorService: ActorsService,
-  ) {}
+  constructor(private readonly actorService: ActorsService) {}
 
   @Post('/')
   @ApiCreatedResponse({

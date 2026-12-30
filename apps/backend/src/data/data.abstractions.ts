@@ -8,6 +8,7 @@ import { Vessel } from './entities/vessel.entity';
 import { Actor } from './entities/actor.entity';
 import { SingleUseCodes } from './entities/single-use-code.entity';
 import { PluginInstallation } from './entities/plugin-installation.entity';
+import { PluginRepository } from './entities/plugin-repository.entity';
 
 export const REPOSITORIES = {
   ApiKeyRepository: Symbol('API_KEY_REPOSITORY'),
@@ -18,6 +19,7 @@ export const REPOSITORIES = {
   ActorRepository: Symbol('ACTOR_REPOSITORY'),
   SingleUseCodesRepository: Symbol('SINGLE_USE_CODE_REPOSITORY'),
   PluginInstallationRepository: Symbol('PLUGIN_INSTALLATION_REPOSITORY'),
+  PluginRepositoryRepository: Symbol('PLUGIN_REPOSITORY_REPOSITORY'),
 };
 
 type ValueOf<T> = T[keyof T];
@@ -57,5 +59,9 @@ export const REPOSITORY_ENTITIES: {
   {
     provide: REPOSITORIES.PluginInstallationRepository,
     useValue: PluginInstallation,
+  },
+  {
+    provide: REPOSITORIES.PluginRepositoryRepository,
+    useValue: PluginRepository,
   },
 ];

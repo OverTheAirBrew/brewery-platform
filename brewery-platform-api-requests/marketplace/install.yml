@@ -1,0 +1,25 @@
+info:
+  name: install
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{marketplace_base_url}}/install"
+  body:
+    type: json
+    data: |-
+      {
+
+        "version": "{{marketplace_package_version}}",
+        "repository": "{{marketplace_repository}}",
+        "config": {}
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

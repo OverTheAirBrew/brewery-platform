@@ -8,10 +8,7 @@ import {
 } from './plugin-package-policy';
 
 const policy = {
-  scopes: ['@overtheairbrew'],
-  defaultScopes: ['@overtheairbrew'],
   keywords: ['brewery-platform-plugin'],
-  allowlist: [],
   nestVersion: '11.2.7',
 };
 
@@ -46,27 +43,7 @@ describe('plugin package policy', () => {
     ).toThrow(BadRequestException);
   });
 
-  it('rejects packages from an unapproved scope', () => {
-    const externalPackage = {
-      ...validPackage,
-      name: '@example/temperature',
-    };
-
-    expect(() =>
-      validatePluginPackage(externalPackage, externalPackage.name, policy),
-    ).toThrow('package scope must be one of');
-  });
-
-  it('allows official packages outside a configured allowlist', () => {
-    expect(() =>
-      validatePluginPackage(validPackage, validPackage.name, {
-        ...policy,
-        allowlist: ['@overtheairbrew/humidity'],
-      }),
-    ).not.toThrow();
-  });
-
-  it('rejects third-party packages outside the configured allowlist', () => {
+  it('accepts packages from any namespace when the repository is approved', () => {
     const thirdPartyPackage = {
       ...validPackage,
       name: '@example/temperature',
@@ -75,10 +52,8 @@ describe('plugin package policy', () => {
     expect(() =>
       validatePluginPackage(thirdPartyPackage, thirdPartyPackage.name, {
         ...policy,
-        scopes: ['@overtheairbrew', '@example'],
-        allowlist: ['@overtheairbrew/humidity'],
       }),
-    ).toThrow('configured allowlist');
+    ).not.toThrow();
   });
 
   it('rejects an SDK version bundled as a dependency', () => {
@@ -130,21 +105,21 @@ describe('plugin package policy', () => {
 });
 
 describe('PluginPackagePolicyService', () => {
-  it('merges configured scopes with official defaults', async () => {
+  it('uses configured package keywords', async () => {
     const { unit, unitRef } = await TestBed.solitary(
       PluginPackagePolicyService,
     ).compile();
     const configService = unitRef.get(ConfigService);
     configService.getOrThrow.mockReturnValue({
-      global: {
-        PLUGIN_PACKAGE_SCOPES: '@acme',
+      pluginMarketplace: {
         PLUGIN_PACKAGE_KEYWORD: 'acme-plugin',
-        PLUGIN_PACKAGE_ALLOWLIST: '',
       },
     });
 
-    expect(() => unit.validate(validPackage, validPackage.name)).not.toThrow();
-    expect(() =>
+    await expect(
+      unit.validate(validPackage, validPackage.name),
+    ).resolves.toBeUndefined();
+    await expect(
       unit.validate(
         {
           ...validPackage,
@@ -153,6 +128,6 @@ describe('PluginPackagePolicyService', () => {
         },
         '@acme/temperature',
       ),
-    ).not.toThrow();
+    ).resolves.toBeUndefined();
   });
 });

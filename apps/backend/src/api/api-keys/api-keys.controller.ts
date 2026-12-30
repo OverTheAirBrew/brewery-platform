@@ -25,9 +25,7 @@ type CreateApiKeyRequest = z.infer<typeof CreateApiKeySchema>;
 @ApiBearerAuth()
 export class ApiKeysController {
   /* istanbul ignore stop */
-  constructor(
-    @Inject(ApiKeysService) private readonly keysService: ApiKeysService,
-  ) {}
+  constructor(private readonly keysService: ApiKeysService) {}
 
   @Post('/')
   @ApiCreatedResponse({

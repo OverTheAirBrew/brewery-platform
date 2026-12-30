@@ -25,8 +25,7 @@ export class EventsGateway implements OnGatewayInit {
   server: Server;
 
   constructor(
-    @Inject(JwtService) private readonly jwtService: JwtService,
-    @Inject(ApiKeysService)
+    private readonly jwtService: JwtService,
     private readonly apiKeysService: ApiKeysService,
   ) {}
 
