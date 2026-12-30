@@ -59,7 +59,6 @@ jobs:
       matrix:
         suite:
           - unit
-          # - e2e
         code:
           - apps/backend
           - apps/mqtt-server
@@ -79,14 +78,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --filter ./${{ matrix.code }}... --frozen-lockfile
       - name: Build Application
         env:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-        run: pnpm run build
+        run: pnpm --filter ./${{ matrix.code }}... build
       - name: Run Tests
-        run: pnpm run test:${{ matrix.suite }}
+        run: pnpm run --dir ${{ matrix.code }} test:${{ matrix.suite }}
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v7.1.1
         with:
