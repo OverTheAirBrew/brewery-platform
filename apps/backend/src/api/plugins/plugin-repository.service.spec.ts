@@ -1,20 +1,38 @@
-import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { Mocked, TestBed } from '@suites/unit';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PluginArtifactService } from '@overtheairbrew/plugin-marketplace';
-import { describe, expect, it, vi } from 'vitest';
+import { REPOSITORIES } from '../../data/data.abstractions';
 import { PluginRepository } from '../../data/entities/plugin-repository.entity';
 import { PluginRepositoryService } from './plugin-repository.service';
 
-function createService(existing = false) {
-  const repository = {
-    findAll: vi.fn(async () => [{ repository: 'acme/temperature-plugin' }]),
-    findOne: vi.fn(async () =>
-      existing ? { repository: 'acme/temperature-plugin' } : null,
-    ),
-    create: vi.fn(async (value) => value),
-    destroy: vi.fn(async () => 1),
-  } as unknown as typeof PluginRepository;
-  const artifacts = {
-    discover: vi.fn(async () => [
+describe('PluginRepositoryService', () => {
+  let service: PluginRepositoryService;
+  let repository: Mocked<typeof PluginRepository>;
+  let artifacts: Mocked<PluginArtifactService>;
+
+  beforeEach(async () => {
+    const { unit, unitRef } = await TestBed.solitary(
+      PluginRepositoryService,
+    ).compile();
+
+    service = unit;
+    repository = unitRef.get<typeof PluginRepository>(
+      REPOSITORIES.PluginRepositoryRepository,
+    );
+    artifacts = unitRef.get<PluginArtifactService>(PluginArtifactService);
+
+    repository.findAll.mockResolvedValue([
+      { repository: 'acme/temperature-plugin' } as never,
+    ]);
+    repository.findOne.mockResolvedValue(null);
+    repository.create.mockImplementation(async (value) => value as never);
+    repository.destroy.mockResolvedValue(1);
+    artifacts.discover.mockResolvedValue([
       {
         source: 'github',
         packageName: '@acme/temperature-plugin',
@@ -22,20 +40,14 @@ function createService(existing = false) {
         repository: 'acme/temperature-plugin',
         keywords: ['brewery-platform-plugin'],
       },
-    ]),
-  } as unknown as PluginArtifactService;
+    ]);
+  });
 
-  return {
-    service: new PluginRepositoryService(repository, artifacts),
-    repository,
-    artifacts,
-  };
-}
+  it('lists registered repositories', async () => {
+    await expect(service.list()).resolves.toEqual(['acme/temperature-plugin']);
+  });
 
-describe('PluginRepositoryService', () => {
   it('validates release configuration before registering a repository', async () => {
-    const { service, repository, artifacts } = createService();
-
     await expect(service.add('Acme/temperature-plugin')).resolves.toMatchObject(
       {
         packageName: '@acme/temperature-plugin',
@@ -49,7 +61,9 @@ describe('PluginRepositoryService', () => {
   });
 
   it('rejects duplicate repositories', async () => {
-    const { service } = createService(true);
+    repository.findOne.mockResolvedValue({
+      repository: 'acme/temperature-plugin',
+    });
 
     await expect(service.add('acme/temperature-plugin')).rejects.toBeInstanceOf(
       ConflictException,
@@ -57,12 +71,63 @@ describe('PluginRepositoryService', () => {
   });
 
   it('does not store repositories with invalid release configuration', async () => {
-    const { service, repository, artifacts } = createService();
     artifacts.discover.mockRejectedValue(new Error('missing manifest'));
 
     await expect(service.add('acme/temperature-plugin')).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
     expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it('surfaces non-error artifact failures', async () => {
+    artifacts.discover.mockRejectedValue('offline');
+
+    await expect(service.add('acme/temperature-plugin')).rejects.toThrow(
+      'offline',
+    );
+  });
+
+  it('rejects repositories without valid plugin releases', async () => {
+    artifacts.discover.mockResolvedValue([]);
+
+    await expect(service.add('acme/temperature-plugin')).rejects.toThrow(
+      'repository has no valid plugin releases',
+    );
+  });
+
+  it('removes a registered repository', async () => {
+    await expect(
+      service.remove('acme/temperature-plugin'),
+    ).resolves.toBeUndefined();
+    expect(repository.destroy).toHaveBeenCalledWith({
+      where: { repository: 'acme/temperature-plugin' },
+    });
+  });
+
+  it('fails removal for non-registered repositories', async () => {
+    repository.destroy.mockResolvedValue(0);
+
+    await expect(service.remove('acme/unknown-plugin')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('requires repository registration before resolving package name', async () => {
+    repository.findOne.mockResolvedValue(null);
+
+    await expect(
+      service.requirePackageName('acme/temperature-plugin'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(artifacts.discover).not.toHaveBeenCalled();
+  });
+
+  it('returns package name for a registered repository', async () => {
+    repository.findOne.mockResolvedValue({
+      repository: 'acme/temperature-plugin',
+    });
+
+    await expect(
+      service.requirePackageName('Acme/Temperature-Plugin'),
+    ).resolves.toBe('@acme/temperature-plugin');
   });
 });

@@ -63,8 +63,13 @@ function createService(
 }
 
 describe('PluginMarketplaceDiscoveryService', () => {
+  const loggerWarn = vi
+    .spyOn(console, 'warn')
+    .mockImplementation(() => undefined);
+
   afterEach(() => {
     vi.unstubAllGlobals();
+    loggerWarn.mockClear();
   });
 
   it('discovers approved GitHub release packages', async () => {
@@ -126,5 +131,51 @@ describe('PluginMarketplaceDiscoveryService', () => {
     await expect(service.discover()).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
+  });
+
+  it('reports non-error artifact source failures explicitly', async () => {
+    const { service, artifacts } = createService();
+    artifacts.discover.mockRejectedValue('offline');
+    await expect(service.discover()).rejects.toBeInstanceOf(
+      ServiceUnavailableException,
+    );
+  });
+
+  it('continues discovery when cache read fails', async () => {
+    const { service, cache, artifacts } = createService();
+    cache.get = vi.fn(async () => {
+      throw new Error('cache offline');
+    });
+
+    await expect(service.discover()).resolves.toHaveLength(1);
+    expect(artifacts.discover).toHaveBeenCalledTimes(1);
+  });
+
+  it('continues discovery when cache read throws non-error values', async () => {
+    const { service, cache, artifacts } = createService();
+    cache.get = vi.fn(async () => {
+      throw 'cache offline';
+    });
+
+    await expect(service.discover()).resolves.toHaveLength(1);
+    expect(artifacts.discover).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns discovery data when cache write fails', async () => {
+    const { service, cache } = createService();
+    cache.set = vi.fn(async () => {
+      throw new Error('cache write failed');
+    });
+
+    await expect(service.discover()).resolves.toHaveLength(1);
+  });
+
+  it('returns discovery data when cache write throws non-error values', async () => {
+    const { service, cache } = createService();
+    cache.set = vi.fn(async () => {
+      throw 'cache write failed';
+    });
+
+    await expect(service.discover()).resolves.toHaveLength(1);
   });
 });

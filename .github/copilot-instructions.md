@@ -312,6 +312,7 @@ src/
 - **Backend E2E Tests**: `test/**/*.e2e-spec.ts`
 - **Package E2E Tests**: package-local `src/**/*.e2e.spec.ts` when applicable
 - **Coverage Reports**: `coverage/` directory
+- **Coverage Expectation**: aim for 100% test coverage ideally, and avoid reducing existing coverage when making changes.
 
 ### Running Tests
 ```bash

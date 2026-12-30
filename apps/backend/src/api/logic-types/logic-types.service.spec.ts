@@ -66,6 +66,97 @@ describe('LogicTypesService', () => {
       expect(mockLogicA.getConfigOptions).toHaveBeenCalledWith(undefined);
       expect(mockLogicB.getConfigOptions).toHaveBeenCalledWith(undefined);
     });
+
+    it('applies fallback defaults for select, number, and string properties', async () => {
+      mockLogicA.getConfigOptions.mockResolvedValueOnce({
+        properties: {
+          mode: {
+            enum: ['auto', 'manual'],
+            default: 123,
+          },
+          threshold: {
+            type: 'number',
+            default: 'invalid',
+          },
+          label: {
+            type: 'string',
+          },
+        },
+        required: ['mode'],
+      });
+
+      const [mapped] = await service.getAll();
+
+      expect(mapped.properties).toEqual([
+        {
+          name: 'mode',
+          type: 'select-box',
+          values: ['auto', 'manual'],
+          defaultValue: 'auto',
+          required: true,
+        },
+        {
+          name: 'threshold',
+          type: 'number',
+          required: false,
+          defaultValue: 0,
+        },
+        {
+          name: 'label',
+          type: 'string',
+          required: false,
+          placeholder: '',
+        },
+      ]);
+    });
+
+    it('uses explicit select defaults when provided as a string', async () => {
+      mockLogicA.getConfigOptions.mockResolvedValueOnce({
+        properties: {
+          mode: {
+            enum: ['auto', 'manual'],
+            default: 'manual',
+          },
+        },
+        required: [],
+      });
+
+      const [mapped] = await service.getAll();
+
+      expect(mapped.properties).toEqual([
+        {
+          name: 'mode',
+          type: 'select-box',
+          values: ['auto', 'manual'],
+          defaultValue: 'manual',
+          required: false,
+        },
+      ]);
+    });
+
+    it('uses empty string when enum has no first value', async () => {
+      mockLogicA.getConfigOptions.mockResolvedValueOnce({
+        properties: {
+          mode: {
+            enum: [],
+            default: 10,
+          },
+        },
+        required: [],
+      });
+
+      const [mapped] = await service.getAll();
+
+      expect(mapped.properties).toEqual([
+        {
+          name: 'mode',
+          type: 'select-box',
+          values: [],
+          defaultValue: '',
+          required: false,
+        },
+      ]);
+    });
   });
 
   describe('getByNameRaw', () => {
