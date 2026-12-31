@@ -92,7 +92,7 @@ jobs:
         env:
           TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-        run: pnpm --filter ./${{ matrix.code }}... build
+        run: pnpm turbo run build --filter=./${{ matrix.code }}
       - name: Run Tests
         run: pnpm run --dir ${{ matrix.code }} test:${{ matrix.suite }}
       - name: Upload coverage reports to Codecov
