@@ -47,7 +47,14 @@ jobs:
           TURBO_TEAM: ${{ vars.TURBO_TEAM }}
         run: |
           pnpm run build
-      - name: Lint
+      - name: Lint (changed packages only)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
+          TURBO_SCM_HEAD: ${{ github.sha }}
+        run: pnpm turbo lint --affected
+      - name: Lint (full)
+        if: ${{ github.event_name != 'pull_request' }}
         run: pnpm run lint
 
   test:
@@ -78,7 +85,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - name: Install dependencies
-        # run: pnpm install --filter ./${{ matrix.code }}... --frozen-lockfile
         run: pnpm install --frozen-lockfile
       - name: Build Application
         env:
