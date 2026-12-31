@@ -23,7 +23,7 @@
     "tsdown.mjs",
     "tsdown.d.mts"
   ],
-  "peerDependencies": {
+  "dependencies": {
     "tsdown": "^0.22.1"
   }
 }
