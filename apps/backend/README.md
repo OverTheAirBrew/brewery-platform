@@ -45,6 +45,26 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Plugin marketplace policy
+
+The marketplace accepts public GitHub Releases. Use an owner/repository value in
+discovery and install requests.
+
+```env
+PLUGIN_PACKAGE_KEYWORD=brewery-platform-plugin
+```
+
+Each release must include `plugin.tgz` and `brewery-plugin.json`.
+
+## Core plugins
+
+Packages under `plugins/` are core plugins and are loaded by the backend in
+every environment. They are production dependencies and included in the backend
+distribution.
+
+Marketplace plugins remain separate runtime installations and are activated in
+the configured process or Docker runtime.
+
 ## Test
 
 ```bash

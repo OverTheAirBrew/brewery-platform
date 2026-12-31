@@ -14,23 +14,20 @@
       "cache": false,
       "persistent": true
     },
-    "lint": {},
-    "generate-client": {
+    "lint": {
       "cache": false
     },
-    "test": {
+    "lint:fix": {
       "cache": false
     },
-    "test:cov": {
+    "typecheck": {
       "cache": false
     },
-    "test:e2e:cov": {
-      "cache": false,
-      "env": ["PRIVATE_KEY", "MIGRATE", "DATABASE_TYPE", "MYSQL_HOST", "MYSQL_PORT", "MYSQL_USERNAME", "MYSQL_DATABASE", "MYSQL_PASSWORD"]
+    "test:unit": {
+      "cache": false
     },
     "test:e2e": {
-      "cache": false,
-      "env": ["PRIVATE_KEY", "MIGRATE", "DATABASE_TYPE", "MYSQL_HOST", "MYSQL_PORT", "MYSQL_USERNAME", "MYSQL_DATABASE", "MYSQL_PASSWORD"]
+      "cache": false
     }
   }
 }

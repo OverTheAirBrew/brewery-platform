@@ -1,12 +1,12 @@
 {
-  "extends": "@overtheairbrew/tsconfig/nestjs.json", 
+  "extends": "@overtheairbrew/tsconfig/nestjs.json",
   "compilerOptions": {
-    "module": "commonjs",
     "declaration": true,
     "removeComments": true,
     "allowSyntheticDefaultImports": true,
-    "target": "es2017",
-    "sourceMap": true,
-    "outDir": "./dist"
-  }
+    "outDir": "./dist",
+    "rootDir": "."
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "test", "**/*.spec.ts"]
 }

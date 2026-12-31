@@ -1,0 +1,30 @@
+{
+  "name": "@overtheairbrew/mqtt",
+  "version": "1.2.0",
+  "description": "",
+  "type": "module",
+  "private": true,
+  "main": "dist/index.mjs",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.mts",
+  "scripts": {
+    "prebuild": "rimraf dist",
+    "build": "tsdown",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start:dev": "tsdown --watch"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@overtheairbrew/tsconfig": "workspace:*",
+    "@types/node": "24",
+    "rimraf": "^6.0.0",
+    "tsdown": "^0.22.1",
+    "typescript": "^6.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {}
+}

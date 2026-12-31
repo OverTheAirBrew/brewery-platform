@@ -107,6 +107,7 @@ dist
 
 # Docusaurus cache and generated files
 .docusaurus
+apps/docs/build
 
 # Serverless directories
 .serverless/
@@ -143,3 +144,5 @@ database-data
 
 .pnpm-store
 apps/front-end/build
+
+**/credentials.json

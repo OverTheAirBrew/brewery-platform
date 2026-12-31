@@ -6,6 +6,10 @@ on:
       - main
     paths:
       - 'apps/backend/**'
+      - 'plugins/**'
+      - 'packages/sdk/**'
+      - 'packages/plugin-marketplace/**'
+      - 'pnpm-lock.yaml'
 
 jobs:
   build-docker-image:

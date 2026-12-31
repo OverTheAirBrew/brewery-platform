@@ -1,1 +1,10 @@
-{}
+{
+  "eslint.validate": [
+    "javascript",
+    "typescript"
+  ],
+  "js/ts.preferences.autoImportSpecifierExcludeRegexes": [
+    "^node:"
+  ],
+  "typescript.tsdk": "node_modules/typescript/lib"
+}
